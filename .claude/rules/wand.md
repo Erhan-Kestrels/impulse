@@ -13,7 +13,8 @@ paths:
 - Every request to WeMod names itself `install::user_agent()` (`Wand/<version in use>`, set once in `Wand::new` before the bridge, also for `fetch::name_as("wemod.com")`): some networks' edge turns other clients away.
 
 ## Sign-in and setup
-- `log_in` is Wand's own form: `app_password`, client `infinity`, a Turnstile token from the bridge (`Transport::challenge`: WeMod's page in an iframe, answered to `'*'` since a `file://` origin is null; an answer, a dropped asker or the window's close ends it). The token is exchanged like Wand's handoff, then revoked. 400 is a wrong login, 401 a refused check.
+- `log_in` is Wand's own form: `app_password`, client `infinity`, a Turnstile token from the bridge (`Transport::challenge`: WeMod's page in an iframe, answered to `'*'` since a `file://` origin is null; an answer, a dropped asker or the window's close ends it). That session is ours, kept and refreshed. 400 is a wrong login, 401 a refused check.
+- The session is client `infinity`'s, Wand's own: another client's token gets no trainers. Wand's own token is used as it is, never refreshed or revoked here: a refresh may end the one Wand keeps. Expired or refused, it is read from Wand again, else the user signs in again.
 - The bridge is WebView2; a start failing with no runtime is `FailureKind::NoBrowser`, any other `Offline`.
 - `model::Setup` serves `browser` (WebView2) then `files`. Our copy of the trainer files comes from WeMod's Squirrel feed by ranged reads (`trainerlib/`, `auxiliary/GameLauncher.exe`, `overlay/overlay_game*.dll`: `install`'s layout consts), staged and renamed in place once every file is signed by `PUBLISHERS`; only the newest is kept. A real Wand install always wins over our copy, which is never saved as a choice. WebView2's installer (signed `Microsoft Corporation`, run `/silent /install` unelevated) is kept under Wine only.
 
