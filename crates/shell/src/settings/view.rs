@@ -1,7 +1,7 @@
 //! Settings: a rail beside the active page, a search over the rail. Other slices supply their own pages.
 
 use gpui_kit::{
-    AnyElement, App, Context, Div, Entity, EventEmitter, IntoElement, Render, ScrollHandle, SharedString, Window,
+    AnyElement, App, Axis, Context, Div, Entity, EventEmitter, IntoElement, Render, ScrollHandle, SharedString, Window,
     component::{h_flex, input::InputState, scroll::ScrollableElement, v_flex},
     div,
     prelude::*,
@@ -11,7 +11,7 @@ use i18n::Key;
 use tweak_ui::{
     Role, Text, tokens,
     widgets::{
-        Anchor, DialogHandle, Shade, Spotted, anchor, badge, clipped, dialog, hint, pop_inner_radius, rows, spot, switch, tabs, text,
+        Anchor, DialogHandle, Shade, Spotted, anchor, badge, clipped, dialog, hint, pages, pop_inner_radius, rows, spot, switch, tabs, text,
     },
 };
 
@@ -408,6 +408,7 @@ impl Render for SettingsView {
             _ => self.app(cx).into_any_element(),
         };
         let tk = tokens(cx);
+        let at = TABS.iter().position(|&(id, ..)| id == self.tab).unwrap_or_default();
         let block = || v_flex().flex_none().w_full().max_w(px(PAGE));
         let page = v_flex()
             .id("settings-page")
@@ -420,12 +421,14 @@ impl Render for SettingsView {
             .track_scroll(&self.tabs.scroll)
             .child(block().child(body))
             .when(self.tab == Tab::Sources, |page| page.child(block().child(self.tabs.tables.clone())));
-        div()
-            .flex()
-            .flex_1()
-            .min_h_0()
-            .child(self.rail(cx))
-            .child(div().relative().flex_1().min_w_0().child(page).vertical_scrollbar(&self.tabs.scroll))
+        div().flex().flex_1().min_h_0().child(self.rail(cx)).child(
+            div()
+                .relative()
+                .flex_1()
+                .min_w_0()
+                .child(pages("settings-pages", at, Axis::Vertical, page))
+                .vertical_scrollbar(&self.tabs.scroll),
+        )
     }
 }
 

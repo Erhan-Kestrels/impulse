@@ -6,12 +6,14 @@ use std::sync::Arc;
 
 use client::library::Game;
 use gpui_kit::{
-    App, Context, Div, Entity, IntoElement, Render, ScrollHandle, Window, canvas,
+    App, Axis, Context, Div, Entity, IntoElement, Render, ScrollHandle, Window, canvas,
     component::{h_flex, scroll::ScrollableElement, v_flex},
     div,
     prelude::*,
     px,
 };
+
+use tweak_ui::widgets::pages;
 
 use super::{
     hero::{Hero, alone, banner, pinned},
@@ -47,6 +49,8 @@ pub(super) struct Pane {
     table_select: Entity<TableSelect>,
     /// The sidebar's width, copied by an observer: read in `render`, every hover of the sidebar would redraw the pane.
     sidebar: f32,
+    /// The open game's place in the sidebar, copied as its width is.
+    place: usize,
     /// The hero's bar stays over it.
     scroll: ScrollHandle,
 }
@@ -65,14 +69,14 @@ impl Pane {
         // `maps`: the map panel reads the open game's offers and the titles to link.
         redraw_on(&[library, trainers, runs, hotkeys, settings, maps, &cheat_list], cx);
         cx.observe(sidebar, |pane, sidebar, cx| {
-            let width = sidebar.read(cx).width(cx);
-            if pane.sidebar != width {
-                pane.sidebar = width;
+            let (width, place) = (sidebar.read(cx).width(cx), sidebar.read(cx).place(cx));
+            if (pane.sidebar, pane.place) != (width, place) {
+                (pane.sidebar, pane.place) = (width, place);
                 cx.notify();
             }
         })
         .detach();
-        let sidebar = sidebar.read(cx).width(cx);
+        let (sidebar, place) = (sidebar.read(cx).width(cx), sidebar.read(cx).place(cx));
         let scroll = cheat_list.read(cx).page_scroll().clone();
         Self {
             library: library.clone(),
@@ -86,6 +90,7 @@ impl Pane {
             hero,
             table_select,
             sidebar,
+            place,
             scroll,
         }
     }
@@ -105,7 +110,10 @@ impl Render for Pane {
         let Some(game) = self.library.read(cx).opened().cloned() else {
             return div().size_full().p(tk.u(6.)).child(vacant(self.library.read(cx), cx)).into_any_element();
         };
-        let cheats = self.cheat_list.clone().into_any_element();
+        let provider = self.library.read(cx).engines(cx).choices(&game).map_or(0, |(_, current)| current);
+        let cheats = div().flex_1().min_w_0().flex().child(self.cheat_list.clone());
+        // Each game's own: another game is another page of all the pane.
+        let cheats = pages(("mods", gpui_kit::hash(&game.id)), provider, Axis::Horizontal, cheats).into_any_element();
         let mapped = paneled(&self.maps, cx);
         // A game not installed has no session.
         let installed = game.installed();
@@ -145,12 +153,11 @@ impl Render for Pane {
             },
             |_, _, _, _| {},
         );
+        let pane = div().relative().size_full().child(pane).child(recheck.absolute().size_0()).child(pinned(&self.hero, was, cx));
         div()
             .relative()
             .size_full()
-            .child(pane)
-            .child(recheck.absolute().size_0())
-            .child(pinned(&self.hero, was, cx))
+            .child(pages("games", self.place, Axis::Vertical, pane).of(&game.id).by(px(24.)))
             .vertical_scrollbar(&self.scroll)
             .into_any_element()
     }

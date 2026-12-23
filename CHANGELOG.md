@@ -11,6 +11,7 @@ The newest entry must match the version in `Cargo.toml`. A `-pre` build reads th
 - With Save on, a mark shows which mods the trainer doesn't let Save keep.
 - Menus and windows flow out of the button you press, and back into it.
 - The mark on tabs, switches and options glides to your pick.
+- Settings pages, trainers and tables, and games slide into one another.
 
 ### Fixes
 

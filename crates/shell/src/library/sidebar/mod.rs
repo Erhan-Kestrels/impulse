@@ -130,6 +130,8 @@ pub struct Sidebar {
     away_of: (Weak<Vec<model::Game>>, Vec<(GameId, Ref)>),
     /// Favorites (those not installed after them), the rest, then the hidden ones.
     sections: [Vec<Entry>; 3],
+    /// Each game's place in `sections`, by its id's hash.
+    places: HashMap<u64, usize>,
     /// How the rows show their marks: words only while two or more engines are on.
     look: Badges,
     listing: Listing,
@@ -196,6 +198,7 @@ impl Sidebar {
             away: Vec::new(),
             away_of: (Weak::new(), Vec::new()),
             sections: Default::default(),
+            places: HashMap::new(),
             look: Badges::Text,
             listing,
             row_menu: RowMenu::new(actions),
@@ -251,6 +254,11 @@ impl Sidebar {
             self.sections[1].retain(|entry| !matches!(entry, Entry::Game(listed) if listed.faint));
         }
         self.sort();
+        let key = |entry: &Entry| match entry {
+            Entry::Game(listed) => listed.key,
+            Entry::Away(at) => gpui_kit::hash(&self.away[*at].id),
+        };
+        self.places = self.sections.iter().flatten().map(key).zip(0..).collect();
         self.refilter(cx);
     }
 
@@ -319,6 +327,12 @@ impl Sidebar {
     pub fn set_touring(&mut self, touring: bool, cx: &mut Context<Self>) {
         self.touring = touring;
         self.reshape(cx);
+    }
+
+    /// The open game's place among the rows.
+    pub fn place(&self, cx: &App) -> usize {
+        let open = self.library.read(cx).open_id().map(gpui_kit::hash);
+        open.and_then(|key| self.places.get(&key).copied()).unwrap_or_default()
     }
 
     /// The width it is drawn at.
