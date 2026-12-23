@@ -59,6 +59,7 @@ mod tests {
             id: id.clone(),
             title_id: "t".into(),
             name: "Night City".into(),
+            edition: None,
             terms: Vec::new(),
             store_ids: stores.iter().map(|store| StoreId::parse(store).unwrap()).collect(),
             exe: None,

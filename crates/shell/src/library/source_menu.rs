@@ -61,7 +61,7 @@ pub fn hide_face(hidden: bool) -> (Key, &'static str) {
 fn option(label: &Label, hidden: bool, cx: &App) -> (SharedString, &'static str) {
     match label {
         Label::Store(store) => (store.clone().into(), Icon::Drive.path()),
-        Label::Exe(file) => (tf(cx, key::LIBRARY_SOURCE_EXE, &[("file", Arg::Str(file))]), Icon::File.path()),
+        Label::Exe(file) => (file.clone().into(), Icon::File.path()),
         Label::Add => (t(cx, key::LIBRARY_SOURCE_ADD), Icon::File.path()),
         Label::Change => (t(cx, key::LIBRARY_SOURCE_CHANGE), Icon::Edit.path()),
         Label::Remove => (t(cx, key::LIBRARY_SOURCE_REMOVE), Icon::Minus.path()),
@@ -121,7 +121,7 @@ pub fn version_rows(
 
 pub fn pick_source(library: &Entity<Library>, picker: &Entity<GamePicker>, id: GameId, entry: Entry, window: &mut Window, cx: &mut App) {
     match entry {
-        Entry::Use(true) => library.update(cx, |library, cx| library.switch(&id, cx)),
+        Entry::Use(other, edition) => library.update(cx, |library, cx| library.use_source(&id, other, edition.as_deref(), cx)),
         Entry::Pick => {
             let (exe, library) = (pick_exe(cx), library.downgrade());
             cx.spawn(async move |cx| {
@@ -143,6 +143,6 @@ pub fn pick_source(library: &Entity<Library>, picker: &Entity<GamePicker>, id: G
                 remove_from_game(library, &id, &trainer, window, cx);
             }
         }
-        Entry::Use(false) | Entry::Version | Entry::Overlay | Entry::Hotkeys | Entry::Hide => {}
+        Entry::Version | Entry::Overlay | Entry::Hotkeys | Entry::Hide => {}
     }
 }

@@ -221,7 +221,6 @@ library-scanning-body = Oyun kataloğu ve başlatıcıların taranıyor.
 library-empty-tag = [ Oyun yok ]
 library-empty = Kurulu oyun bulunamadı
 library-empty-body = Impulse, trainerı olan oyunları Steam, Epic, GOG, Ubisoft, Xbox, Rockstar ve EA'da arar.
-library-source-exe = EXE  { $file }
 library-source-add = .exe ekle
 library-source-change = .exe değiştir
 library-source-remove = .exe kaldır

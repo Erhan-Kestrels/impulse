@@ -1,9 +1,10 @@
 //! A game's trainer per engine: what each engine would run and be asked for, the one in use or not.
 
 use launchers::Found;
-use model::{EngineId, Install, Match, Offer, Origin, StoreId};
+use model::{EngineId, Match, Offer, Origin, StoreId};
 
 use super::{Choice, Game, Stamp, Support};
+use crate::run::Site;
 
 impl Game {
     /// The trainer used in `engine` instead of its own's (`trainer_from` for the one in use).
@@ -26,25 +27,25 @@ impl Game {
     }
 
     /// What a run of `engine`'s trainer starts (`target` for the one in use).
-    pub fn target_for(&self, engine: &EngineId) -> Option<(Install, Option<Match>)> {
+    pub fn target_for(&self, engine: &EngineId) -> Option<Site> {
         self.target_from(self.choice_for(engine))
     }
 
     /// The install through the selected trainer's launcher, and what its record reads of it.
-    pub fn target(&self) -> Option<(Install, Option<Match>)> {
+    pub fn target(&self) -> Option<Site> {
         match &self.engine {
             Some(engine) => self.target_for(engine),
             None => self.target_from(None),
         }
     }
 
-    fn target_from(&self, from: Option<&Choice>) -> Option<(Install, Option<Match>)> {
+    fn target_from(&self, from: Option<&Choice>) -> Option<Site> {
         let found = self.install.as_ref()?;
         let mut install = found.install.clone();
         if let Some(id) = Self::launcher_from(found, from) {
             install.origin = Origin::Launcher(id.clone());
         }
-        Some((install, Self::matched_from(found, from).cloned()))
+        Some(Site { install, matched: Self::matched_from(found, from).cloned(), except: self.other_editions(from) })
     }
 
     /// The chosen record's match when `found` is one of its, else the shown one's.
@@ -133,14 +134,14 @@ mod tests {
         let game = &list.games[0];
         assert_eq!(game.engine, Some(engine("e")));
         assert_eq!(game.stamp, game.stamp_for(&engine("e")));
-        assert_eq!(game.target().unwrap().1, game.target_for(&engine("e")).unwrap().1);
+        assert_eq!(game.target().unwrap().matched, game.target_for(&engine("e")).unwrap().matched);
         let id = |engine_id: &str| game.offer_for(&engine(engine_id)).map(|offer| offer.id.to_string());
         assert_eq!((id("e").as_deref(), id("x").as_deref(), id("ce").as_deref()), (Some("wand:2"), Some("wand:3"), Some("tables:a")));
         assert!(game.offer_for(&engine("none")).is_none());
         let (e, x) = (game.stamp_for(&engine("e")), game.stamp_for(&engine("x")));
         assert_eq!((e.build, x.build), (Some(5), Some(7)));
         assert_eq!(x.trainer.map(|trainer| trainer.to_string()).as_deref(), Some("wand:3"));
-        let record_of = |engine_id: &str| game.target_for(&engine(engine_id)).unwrap().1.map(|matched| matched.record.to_string());
+        let record_of = |engine_id: &str| game.target_for(&engine(engine_id)).unwrap().matched.map(|matched| matched.record.to_string());
         assert_eq!((record_of("e").as_deref(), record_of("x").as_deref()), (Some("wand:2"), Some("wand:3")));
     }
 }

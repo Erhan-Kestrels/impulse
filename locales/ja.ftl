@@ -208,7 +208,6 @@ library-scanning-body = ゲームカタログとランチャーの情報を読�
 library-empty-tag = [ ゲームなし ]
 library-empty = インストール済みのゲームが見つかりませんでした
 library-empty-body = ImpulseはSteam、Epic、GOG、Ubisoft、Xbox、Rockstar、EAから、対応するトレーナーがあるゲームを探します。
-library-source-exe = EXE  { $file }
 library-source-add = .EXEを追加
 library-source-change = .EXEを変更
 library-source-remove = .EXEの登録解除

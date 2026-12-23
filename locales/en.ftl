@@ -221,7 +221,6 @@ library-scanning-body = Reading the game catalog and your launchers.
 library-empty-tag = [ No games ]
 library-empty = No installed games found
 library-empty-body = Impulse looks in Steam, Epic, GOG, Ubisoft, Xbox, Rockstar and EA for games it has trainers for.
-library-source-exe = EXE  { $file }
 library-source-add = Add .exe
 library-source-change = Change .exe
 library-source-remove = Remove .exe

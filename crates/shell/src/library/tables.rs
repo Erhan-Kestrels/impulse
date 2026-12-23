@@ -5,7 +5,7 @@
 
 use std::cell::Cell;
 
-use client::library::{Choice, GameId, Removed};
+use client::library::{Choice, Edition, GameId, Removed};
 use futures::{
     FutureExt,
     future::{self, BoxFuture},
@@ -83,7 +83,8 @@ impl Library {
     }
 
     /// The user's choice of the trainer `id` uses: a catalog record's or an import's; `None` or its own is its own. `false`
-    /// when a run holds the engine it is for, or a list made meanwhile has let the game go.
+    /// when a run holds the engine it is for, or a list made meanwhile has let the game go. One of another edition of the
+    /// install uses that edition, unless a run occupies the game or the user's own executable runs one.
     pub fn set_trainer(&mut self, id: &GameId, choice: Option<Choice>, cx: &mut Context<Self>) -> bool {
         let Some(game) = self.game(id) else { return false };
         let own = game.record_id().cloned();
@@ -93,11 +94,23 @@ impl Library {
         if engine.as_ref().is_some_and(|engine| self.holds.holds_engine(id, engine)) {
             return false;
         }
-        match choice {
-            Some(choice) => self.selections.choose(id, &choice),
-            None => self.selections.own(id, engine.as_ref()),
+        // An executable is replaced by its row alone, never by a trainer.
+        let follows = |edition: &Edition| game.install.as_ref().is_some_and(|found| game.edition_exe(found, &edition.file).is_none());
+        let other = choice.as_ref().and_then(|choice| game.edition_of(choice.record.as_ref()?)).filter(follows);
+        if other.is_some() && self.holds.holds(id) {
+            return false;
         }
-        self.relink(cx);
+        let choice = choice.filter(|choice| other.as_ref().is_none_or(|other| choice.instead_of(Some(&other.record.id))));
+        let other = other.map(|other| other.file);
+        let edition = other.clone().or_else(|| game.edition());
+        match choice {
+            Some(choice) => self.selections.choose(id, edition.as_deref(), &choice),
+            None => self.selections.own(id, edition.as_deref(), engine.as_ref()),
+        }
+        match other {
+            Some(edition) => self.use_source(id, false, Some(&edition), cx),
+            None => self.relink(cx),
+        }
         true
     }
 

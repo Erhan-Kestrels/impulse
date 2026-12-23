@@ -29,6 +29,16 @@ pub enum Stage {
     Attaching,
 }
 
+/// Where a trainer runs.
+#[derive(Clone)]
+pub struct Site {
+    pub install: Install,
+    /// What the trainer's record reads of it.
+    pub matched: Option<Match>,
+    /// The install's files that are other games (`Rule::except`).
+    pub except: Vec<String>,
+}
+
 /// One process wait and one clock, independent of the trainer's event stream.
 pub struct GameSession {
     pub process: Process,
@@ -87,7 +97,9 @@ async fn wait_for_rival(rival: Option<&Rival>, stage: &mut impl FnMut(Stage)) ->
 }
 
 /// Dropping the future abandons the start. A trainer already in the game ends with its session.
-pub async fn start(install: Install, matched: Option<Match>, plan: Plan, mut stage: impl FnMut(Stage)) -> Result<(GameSession, Live)> {
+pub async fn start(site: Site, plan: Plan, mut stage: impl FnMut(Stage)) -> Result<(GameSession, Live)> {
+    let rule = rule(&plan.target, &site);
+    let Site { install, matched, .. } = site;
     let (build, app) = matched.map_or((None, None), |matched| (matched.build, matched.app));
     stage(Stage::Preparing);
     let prepared = plan.runner.prepare().await?;
@@ -95,7 +107,6 @@ pub async fn start(install: Install, matched: Option<Match>, plan: Plan, mut sta
     wait_for_rival(plan.rival.as_ref(), &mut stage).await?;
 
     let required = plan.launch == Launch::Required;
-    let rule = rule(&plan.target, &install);
     let mut running_now = rule.clone();
     // A game the run must start counts at any age: one started a moment ago runs all the same.
     if required {
@@ -147,16 +158,16 @@ pub async fn start(install: Install, matched: Option<Match>, plan: Plan, mut sta
 }
 
 /// The game alone through its launcher, as the user would start it (blocking): for a trainer that attaches only then.
-pub fn start_game(install: &Install, matched: Option<&Match>) -> Result<()> {
-    let app = matched.and_then(|matched| matched.app.as_deref());
+pub fn start_game(Site { install, matched, .. }: &Site) -> Result<()> {
+    let app = matched.as_ref().and_then(|matched| matched.app.as_deref());
     let started = launchers::start(&install.origin, &install.location, app, None)?;
     let none = || Failure { detail: "no launcher here starts the game".into(), ..Failure::new(FailureKind::LaunchFailed) };
     started.then_some(()).ok_or_else(none)
 }
 
-/// The process `target` names in `install`.
-pub fn rule(target: &Target, install: &Install) -> Rule {
-    Rule { target: target.clone(), location: install.location.clone(), alternates: install.alternates.clone() }
+/// The process `target` names at a `Site`.
+pub fn rule(target: &Target, Site { install, except, .. }: &Site) -> Rule {
+    Rule { target: target.clone(), location: install.location.clone(), alternates: install.alternates.clone(), except: except.clone() }
 }
 
 /// Whether `rule`'s process runs now, then each change, at any age; dropping the stream stops the watch. For a
@@ -261,8 +272,12 @@ mod tests {
         (install, Plan { target, launch, launch_arguments: None, launch_within: None, rival: None, runner })
     }
 
+    fn at(install: Install) -> Site {
+        Site { install, matched: None, except: Vec::new() }
+    }
+
     fn start_of(run: (Install, Plan)) -> Failure {
-        block_on(start(run.0, None, run.1, |_| {})).err().unwrap()
+        block_on(start(at(run.0), run.1, |_| {})).err().unwrap()
     }
 
     #[test]
@@ -286,7 +301,7 @@ mod tests {
         let probe = Arc::new(Probe::default());
         let (install, plan) = of_me(&probe, Origin::Picked(std::env::current_exe().unwrap()), Launch::User, Duration::MAX);
         let mut stages = Vec::new();
-        assert!(start(install, None, plan, |stage| stages.push(stage)).now_or_never().is_none());
+        assert!(start(at(install), plan, |stage| stages.push(stage)).now_or_never().is_none());
         assert_eq!(stages, [Stage::Preparing, Stage::WaitingForGame]);
         assert_eq!(probe.attached.load(Ordering::SeqCst), 0);
         assert_eq!(Arc::strong_count(&probe), 1);
@@ -326,7 +341,7 @@ mod tests {
             let (install, mut plan) = of_me(&probe, Origin::Picked(me.clone()), Launch::Start, Duration::ZERO);
             plan.rival = rival;
             let mut seen = Vec::new();
-            let failed = block_on(start(install, None, plan, |stage| seen.push(stage))).err().unwrap();
+            let failed = block_on(start(at(install), plan, |stage| seen.push(stage))).err().unwrap();
             assert_eq!(failed.kind, FailureKind::Refused, "the run went on to attach");
             seen
         };
@@ -341,7 +356,7 @@ mod tests {
     fn trainer_end_is_not_process_exit_and_quit_cannot_count_a_stopped_game_twice() {
         let probe = Arc::new(Probe { accept: true, ..Probe::default() });
         let (install, plan) = of_me(&probe, Origin::Picked(std::env::current_exe().unwrap()), Launch::User, Duration::ZERO);
-        let (mut game, mut trainer) = block_on(start(install, None, plan, |_| {})).unwrap();
+        let (mut game, mut trainer) = block_on(start(at(install), plan, |_| {})).unwrap();
         assert_eq!(game.process, agent::of(std::process::id()).unwrap());
         assert!(block_on(trainer.events.next()).is_none());
         assert!(!game.has_exited());
@@ -358,8 +373,8 @@ mod tests {
             let me = std::env::current_exe().unwrap();
             let plan = |probe, launch| of_me(probe, Origin::Picked(me.clone()), launch, Duration::ZERO);
             let (install, start_a) = plan(&a, first);
-            let (mut game, one) = block_on(start(install.clone(), None, start_a, |_| {})).unwrap();
-            let join = |plan| block_on(join(game.process.clone(), install.clone(), None, plan, |_| {}));
+            let (mut game, one) = block_on(start(at(install.clone()), start_a, |_| {})).unwrap();
+            let join = |plan| block_on(join(game.process.clone(), at(install.clone()), plan, |_| {}));
             assert_eq!(join(plan(&b, Launch::Required).1).err().unwrap().kind, FailureKind::Restart);
             block_on(one.session.set("same", 1.)).unwrap();
             let two = join(plan(&b, second).1).unwrap();
@@ -391,7 +406,7 @@ mod tests {
         let process = agent::of(std::process::id()).unwrap();
         let mut stages = Vec::new();
         let join = |process: Process, plan: Plan, stages: &mut Vec<Stage>| {
-            block_on(join(process, install.clone(), None, plan, |stage| stages.push(stage))).err().map(|failure| failure.kind)
+            block_on(join(process, at(install.clone()), plan, |stage| stages.push(stage))).err().map(|failure| failure.kind)
         };
         assert_eq!(join(process.clone(), plan, &mut stages), None);
         assert_eq!(stages, [Stage::Preparing, Stage::WaitingForGame, Stage::Attaching]);
@@ -418,7 +433,7 @@ mod tests {
         let (install, plan) = of_me(&probe, Origin::Picked(std::env::current_exe().unwrap()), Launch::User, Duration::MAX);
         let process = agent::of(std::process::id()).unwrap();
         let mut stages = Vec::new();
-        assert!(join(process, install, None, plan, |stage| stages.push(stage)).now_or_never().is_none());
+        assert!(join(process, at(install), plan, |stage| stages.push(stage)).now_or_never().is_none());
         assert_eq!(stages, [Stage::Preparing, Stage::WaitingForGame]);
         assert_eq!(probe.attached.load(Ordering::SeqCst), 0);
         assert_eq!(Arc::strong_count(&probe), 1);
@@ -428,7 +443,7 @@ mod tests {
     fn a_game_is_the_same_install_by_its_folders_not_its_launcher() {
         let probe = Arc::new(Probe { accept: true, ..Probe::default() });
         let (install, plan) = of_me(&probe, Origin::Picked(std::env::current_exe().unwrap()), Launch::User, Duration::ZERO);
-        let (game, _) = block_on(start(install.clone(), None, plan, |_| {})).unwrap();
+        let (game, _) = block_on(start(at(install.clone()), plan, |_| {})).unwrap();
         let borrowed = Install { origin: Origin::Launcher(model::StoreId::parse("itch:0").unwrap()), ..install.clone() };
         assert!(game.same_install(&borrowed));
         let upper =

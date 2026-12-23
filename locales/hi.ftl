@@ -221,7 +221,6 @@ library-scanning-body = गेम कैटलॉग और आपके लॉ�
 library-empty-tag = [ कोई गेम नहीं ]
 library-empty = कोई इंस्टॉल किया गया गेम नहीं मिला
 library-empty-body = Impulse उन गेम को Steam, Epic, GOG, Ubisoft, Xbox, Rockstar और EA में ढूँढता है जिनके लिए ट्रेनर मौजूद हैं।
-library-source-exe = EXE  { $file }
 library-source-add = .exe जोड़ें
 library-source-change = .exe बदलें
 library-source-remove = .exe हटाएँ

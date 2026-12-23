@@ -231,7 +231,7 @@ mod tests {
     /// An age no ping reaches in the test: the watch must ignore it.
     fn rule(image: &str) -> Rule {
         let target = Target { image: Some(image.into()), minimum_age: Duration::from_secs(8), pick: Pick::Biggest, arguments: None };
-        Rule { target, location: PathBuf::from(r"C:\Windows\System32"), alternates: Vec::new() }
+        Rule { target, location: PathBuf::from(r"C:\Windows\System32"), alternates: Vec::new(), except: Vec::new() }
     }
 
     /// A throwaway `ping`, never a game.

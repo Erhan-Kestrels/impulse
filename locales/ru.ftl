@@ -236,7 +236,6 @@ library-scanning-body = Сверяем игры из ваших лаунчеро
 library-empty-tag = [ Нет игр ]
 library-empty = Установленные игры не найдены
 library-empty-body = Impulse ищет в Steam, Epic, GOG, Ubisoft, Xbox, Rockstar и EA только игры с трейнерами.
-library-source-exe = EXE  { $file }
 library-source-add = Добавить .exe
 library-source-change = Сменить .exe
 library-source-remove = Убрать .exe

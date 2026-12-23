@@ -208,7 +208,6 @@ library-scanning-body = 正在读取游戏目录和你的启动器。
 library-empty-tag = [ 无游戏 ]
 library-empty = 没有找到已安装的游戏
 library-empty-body = Impulse 会在 Steam、Epic、GOG、Ubisoft、Xbox、Rockstar 和 EA 中查找有修改器的游戏。
-library-source-exe = EXE  { $file }
 library-source-add = 添加 .exe
 library-source-change = 更换 .exe
 library-source-remove = 移除 .exe

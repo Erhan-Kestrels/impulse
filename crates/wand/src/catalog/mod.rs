@@ -67,6 +67,9 @@ struct Entry {
     #[serde(default, deserialize_with = "strings")]
     correlation_ids: Vec<String>,
     version_path: Option<String>,
+    /// Any value: a bad one names no edition.
+    #[serde(default)]
+    edition: serde_json::Value,
     #[serde(default, deserialize_with = "strings")]
     purchase_uris: Vec<String>,
     trainer: Option<Trainer>,
@@ -211,6 +214,7 @@ fn parse(json: &[u8], marks: &Marks) -> Result<Vec<Game>> {
         };
         parsed.push(Game {
             name: title.name.clone(),
+            edition: entry.edition.as_str().map(str::trim).filter(|edition| !edition.is_empty()).map(str::to_owned),
             terms: title.terms.clone(),
             standalone: standalone
                 .map(|(store_id, app)| Standalone {
@@ -281,7 +285,7 @@ mod tests {
         let games = read(
             br#"{"games":{
                 "1":{"id":"1","titleId":"t","correlationIds":[null,123,"steam:1","Standalone:App","standalone:other","uwp:Game.Pkg_8w","uwp:Odd_8w"],
-                     "versionPath":"a.exe",
+                     "versionPath":"a.exe","edition":" ME1 ",
                      "purchaseUris":[1e400,null,"steam://store/1"],
                      "trainer":{"cheatCount":3,"supportedVersions":[7],"updatedAt":"u"}},
                 "2":{"id":"2","titleId":"gone","purchaseUris":null},
@@ -299,6 +303,7 @@ mod tests {
         let [game] = &games[..] else { panic!("one game with a title") };
         assert_eq!(game.purchase, ["steam://store/1"]);
         assert_eq!((game.name.as_str(), game.exe.as_deref(), &game.terms[..]), ("Game", Some("a.exe"), &["gm".to_owned()][..]));
+        assert_eq!(game.edition.as_deref(), Some("ME1"));
         let maps: Vec<_> =
             game.maps.iter().map(|m| (m.id.to_string(), m.name.as_str(), m.thumbnail.as_deref(), m.revision.as_deref())).collect();
         assert_eq!(game.id.to_string(), "wand:1");
@@ -328,6 +333,14 @@ mod tests {
         )
         .unwrap();
         assert_eq!((games[0].store_ids.capacity(), games[0].purchase.capacity()), (1, 1));
+    }
+
+    #[test]
+    fn an_edition_that_is_no_text_or_empty_is_none() {
+        let json = br#"{"games":{"1":{"id":"1","titleId":"t","edition":7},"2":{"id":"2","titleId":"t","edition":" "},
+            "3":{"id":"3","titleId":"t"}},"titles":{"t":{"name":"T"}},"platforms":{"standalone":{"apps":[]}}}"#;
+        let games = read(json).unwrap();
+        assert!(games.len() == 3 && games.iter().all(|game| game.edition.is_none()));
     }
 
     #[test]

@@ -36,7 +36,7 @@ impl Runs {
         let (library, trainers) = (self.library.read(cx), self.trainers.read(cx));
         let wanted = library.opened().filter(|_| !self.is_active()).and_then(|game| {
             let sheet = trainers.sheet(&game.id).filter(|sheet| sheet.plan.launch == Launch::User)?;
-            Some((game.id.clone(), run::rule(&sheet.plan.target, game.install_in_use()?)))
+            Some((game.id.clone(), run::rule(&sheet.plan.target, &game.target()?)))
         });
         if self.seen.as_ref().map(|seen| (&seen.game, &seen.rule)) == wanted.as_ref().map(|(game, rule)| (game, rule)) {
             return;
@@ -85,14 +85,14 @@ impl Runs {
     /// unless a run came since; an older one goes as the user tries again.
     pub fn start_game(&mut self, game: GameId, cx: &mut Context<Self>) {
         let Some(listed) = self.library.read(cx).game(&game).filter(|listed| self.barred(listed).is_none()) else { return };
-        let Some((install, matched)) = listed.target() else { return };
+        let Some(site) = listed.target() else { return };
         let trainer = listed.stamp.trainer.clone();
         self.failures.clear();
         self.starts += 1;
         cx.notify();
         let starts = self.starts;
         cx.spawn(async move |runs, cx| {
-            if let Err(e) = unblock(move || run::start_game(&install, matched.as_ref())).await {
+            if let Err(e) = unblock(move || run::start_game(&site)).await {
                 runs.update(cx, |runs, cx| {
                     if runs.starts == starts && !runs.is_active() {
                         runs.failures.push(Failed { game, trainer, error: e, may_remain: false });

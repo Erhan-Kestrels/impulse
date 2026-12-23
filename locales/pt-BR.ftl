@@ -233,7 +233,6 @@ library-scanning-body = Conferindo o catálogo e as instalações dos launchers.
 library-empty-tag = [ Sem jogos ]
 library-empty = Nenhum jogo instalado detectado
 library-empty-body = O Impulse procura jogos que tenham trainer nas instalações da Steam, Epic, GOG, Ubisoft, Xbox, Rockstar e EA.
-library-source-exe = EXE  { $file }
 library-source-add = Adicionar .exe
 library-source-change = Trocar .exe
 library-source-remove = Remover .exe

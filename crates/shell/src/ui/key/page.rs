@@ -155,7 +155,6 @@ pub const LIBRARY_SCANNING_BODY: Key = Key("library-scanning-body");
 pub const LIBRARY_EMPTY_TAG: Key = Key("library-empty-tag");
 pub const LIBRARY_EMPTY: Key = Key("library-empty");
 pub const LIBRARY_EMPTY_BODY: Key = Key("library-empty-body");
-pub const LIBRARY_SOURCE_EXE: Key = Key("library-source-exe");
 pub const LIBRARY_SOURCE_ADD: Key = Key("library-source-add");
 pub const LIBRARY_SOURCE_CHANGE: Key = Key("library-source-change");
 pub const LIBRARY_SOURCE_REMOVE: Key = Key("library-source-remove");

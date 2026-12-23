@@ -13,7 +13,7 @@ use model::{AppKind, Ref, StoreId};
 use super::{
     Game, GameId, Library, PickedSnapshot, Release, Stamp, Support, Title, by_name, collection, facts, installs,
     picked::{Pick, Relocation},
-    store, title, trainer_id,
+    store, title,
 };
 use crate::{
     media::{self, Media, Squares},
@@ -104,7 +104,7 @@ pub(super) fn list(
     collection::relocate(members, &mut moves);
     let catalog = Catalog::new(all, Media::Pictures.dir(paths));
     let mut rows = Rows::new(&catalog);
-    for (id, found) in found.into_iter().flat_map(|found| collection::split(found, &catalog.by_id, &mut picks, &mut moves, members)) {
+    for (id, found) in found.into_iter().flat_map(|found| collection::split(found, all, &catalog.by_id, &mut picks, &mut moves, members)) {
         rows.add(id, found);
     }
     // A row's own pick holds it even when its file is gone: an older key never takes it.
@@ -114,6 +114,9 @@ pub(super) fn list(
         rows.place(pick, &moves);
     }
     let Rows { mut games, at, picks_moved, .. } = rows;
+    for game in &mut games {
+        game.tell_apart(|id| catalog.by_id.get(id).copied());
+    }
     // A proven member move holds even when the member's file is missing this scan.
     moves.retain(|(from, to)| (at.contains_key(to) || from.collection().is_some()) && !at.contains_key(from));
     games.sort_by(|a, b| by_name(&a.search, &b.search));
@@ -153,15 +156,8 @@ impl<'a> Catalog<'a> {
             return listed(&found).then(|| game(id, None, Some(found), None, &self.art_cache));
         };
         let title_app = self.steam_apps.get(&title(entry)).copied();
-        let others = self
-            .with_trainer
-            .get(&title(entry))
-            .into_iter()
-            .flatten()
-            .filter(|record| trainer_id(record) != trainer_id(entry))
-            .map(|record| Release::of(record))
-            .collect();
-        Some(Game { others, ..game(id, Some(entry.clone()), Some(found), title_app, &self.art_cache) })
+        let releases = self.with_trainer.get(&title(entry)).into_iter().flatten().map(|record| Release::of(record)).collect();
+        Some(Game { releases, ..game(id, Some(entry.clone()), Some(found), title_app, &self.art_cache) })
     }
 }
 
@@ -291,7 +287,9 @@ pub(super) fn game(id: GameId, entry: Option<model::Game>, install: Option<Found
         record: entry.map(Arc::new),
         engine: None,
         tabs: Vec::new(),
-        others: Vec::new(),
+        releases: Vec::new(),
+        parts: Vec::new(),
+        picked: None,
         install,
         other: None,
         page: None,

@@ -20,7 +20,7 @@ use crate::{
         text::{t, tf},
     },
 };
-use client::library::{self as listing, GameId, by_name, store_of};
+use client::library::{self as listing, GameId, by_name, release_of};
 
 pub(super) enum Purpose {
     /// Which of several catalog games the executable is: its trainer is asked next.
@@ -54,7 +54,7 @@ struct Choice {
 
 impl Choice {
     fn of(games: &[model::Game], at: usize) -> Self {
-        let (name, store) = (games[at].name.clone(), store_of(&games[at]).into());
+        let (name, store) = (games[at].name.clone(), release_of(&games[at]).into());
         Self { at, search: name.to_lowercase(), name: name.into(), store }
     }
 }

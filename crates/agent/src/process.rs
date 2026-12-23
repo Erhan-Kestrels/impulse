@@ -350,7 +350,7 @@ mod tests {
 
     fn rule(pick: Pick) -> Rule {
         let target = Target { image: None, minimum_age: Duration::from_secs(8), pick, arguments: None };
-        Rule { target, location: PathBuf::from(r"C:\g"), alternates: Vec::new() }
+        Rule { target, location: PathBuf::from(r"C:\g"), alternates: Vec::new(), except: Vec::new() }
     }
 
     #[test]
@@ -448,6 +448,7 @@ mod tests {
             target: Target { image: Some("no-such-impulse-proc-xyz.exe".into()), ..rule(Pick::Biggest).target },
             location: PathBuf::new(),
             alternates: Vec::new(),
+            except: Vec::new(),
         };
         assert_eq!(futures::executor::block_on(wait(&missing, Duration::ZERO)).unwrap(), None);
         let started = Instant::now();

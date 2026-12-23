@@ -1,6 +1,7 @@
 //! The game's process: which one it is, and how a trainer says which to look for.
 
 use std::{
+    iter,
     path::{Path, PathBuf},
     time::Duration,
 };
@@ -46,6 +47,8 @@ pub struct Rule {
     pub location: PathBuf,
     /// Without an image, these folders count as the install's too (`Install::alternates`).
     pub alternates: Vec<PathBuf>,
+    /// Files of those folders that are never the game, relative, as `normalize_folder` writes them.
+    pub except: Vec<String>,
 }
 
 /// An app that must not run beside a trainer, such as its source's own: a run waits until it is closed.
@@ -54,6 +57,11 @@ pub struct Rival {
     pub name: Text,
     /// Its executables' full paths, `*` inside one name (as `Target::image`).
     pub images: Vec<String>,
+}
+
+/// `path`, a normalized one (`normalize_folder`), relative to `folder` when it is inside.
+pub fn file_in<'a>(folder: &Path, path: &'a str) -> Option<&'a str> {
+    path.strip_prefix(&normalize_folder(folder))?.strip_prefix('\\')
 }
 
 /// Normalizes a folder path (`/` as `\`, trailing `\` trimmed, lowercased) for directory comparisons.
@@ -65,14 +73,13 @@ pub fn normalize_folder(path: &Path) -> String {
 impl Rule {
     pub fn matches(&self, path: &Path) -> bool {
         let path = path.to_string_lossy().to_lowercase();
-        let inside = |folder: &PathBuf| {
-            let folder = normalize_folder(folder);
-            path.strip_prefix(folder.as_str()).is_some_and(|rest| rest.starts_with('\\'))
-        };
-        match &self.target.image {
+        let folders = iter::once(&self.location).chain(&self.alternates);
+        let mut files = folders.filter_map(|folder| file_in(folder, &path)).peekable();
+        let named = match &self.target.image {
             Some(image) => ends_with_image(&path, &image.to_lowercase()),
-            None => inside(&self.location) || self.alternates.iter().any(inside),
-        }
+            None => files.peek().is_some(),
+        };
+        named && !files.any(|file| self.except.iter().any(|other| other == file))
     }
 }
 
@@ -162,13 +169,34 @@ mod tests {
     fn without_an_image_the_install_folders_decide() {
         let location = PathBuf::from(r"D:\Steam\common\Game\");
         let target = Target { image: None, minimum_age: Duration::ZERO, pick: Pick::Biggest, arguments: None };
-        let rule = Rule { target, location, alternates: vec![PathBuf::from(r"E:\XboxGames\Game\Content")] };
+        let rule = Rule { target, location, alternates: vec![PathBuf::from(r"E:\XboxGames\Game\Content")], except: Vec::new() };
         assert!(rule.matches(Path::new(r"D:\STEAM\common\game\bin\x64\g.exe")));
         assert!(rule.matches(Path::new(r"E:\XboxGames\Game\Content\g.exe")), "an alternate folder");
         assert!(!rule.matches(Path::new(r"D:\Steam\common\Game2\g.exe")), "a sibling folder with the same prefix");
         assert!(!rule.matches(Path::new(r"D:\Steam\common\g.exe")));
         let slashed = Rule { location: PathBuf::from("c:/program files (x86)/steam/steamapps/common/Game"), ..rule };
         assert!(slashed.matches(Path::new(r"C:\Program Files (x86)\Steam\steamapps\common\Game\g.exe")), "Steam's own slashes");
+    }
+
+    #[test]
+    fn a_file_of_another_game_in_the_install_is_never_the_game_with_an_image_or_without() {
+        let target = |image: Option<&str>| Target {
+            image: image.map(str::to_owned),
+            minimum_age: Duration::ZERO,
+            pick: Pick::Biggest,
+            arguments: None,
+        };
+        let rule = |image| Rule {
+            target: target(image),
+            location: PathBuf::from(r"D:\Games\Trilogy"),
+            alternates: vec![PathBuf::from(r"E:\Link\Trilogy")],
+            except: vec![r"x64\game.exe".into()],
+        };
+        for image in [None, Some("game.exe")] {
+            assert!(rule(image).matches(Path::new(r"D:\Games\Trilogy\Game.exe")));
+            assert!(!rule(image).matches(Path::new(r"D:\Games\Trilogy\X64\Game.exe")));
+            assert!(!rule(image).matches(Path::new(r"E:\Link\Trilogy\x64\Game.exe")), "through the other folder too");
+        }
     }
 
     #[test]

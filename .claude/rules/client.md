@@ -16,6 +16,7 @@ The app's logic without GPUI: what `shell`'s entities hold and decide, and the f
 - A cheat is set on only while its parent is on, and sent on only once the session took the parent's activation; to rest it always can. A refused write goes back to the last value the session took, unless written since.
 - A protocol change bumps `api::VERSION` and regenerates `web/panel/src/api.ts` (`IMPULSE_BLESS=1 cargo test -p client api`). `Devices` keeps token hashes only.
 - Strings a frame prints are made once (`Game::name`, `Pack::badge`); `shell` shares them without a copy. `media` keeps an absence (404) as an empty file, not asked again until `forget_missing`.
+- A program only the catalog names starts in place of a picked one by the user's click on its row alone (`Game::edition_exe`), and only an `.exe` inside the install.
 
 ### Map state
 - A record's delete is a tombstone a later sync or import carries, never a removal; a removed pack is a tombstone first; an account import only adds. Change a pin only through `PinEdit`, `move_pin`, `place_pin`, `delete_pin`.
@@ -32,6 +33,7 @@ The app's logic without GPUI: what `shell`'s entities hold and decide, and the f
 
 ## Decisions
 - A physical install can hold multiple titles, even with one version file. Only collection members scope the install key by source and title, never by trainer rank. A missing catalog must not merge their state.
+- A title's editions in one install (`library::edition`) are one row, each known by its version file, not its record: a newer record keeps its choices. Which is in use is saved only once the user picks; until then all is as with one game, the process search too. The user's own executable goes before it, and one gone from the install lends its choices to no other.
 - State under an older key follows its relocated pick before its catalog row, through the loaded owners: a versioned step would hide every other file from an older build, `disk::VERSION` being one.
 - An install's state moves to its new folder only on a scan's evidence (`installs::moved`: the kept install's folder gone from a parent still there, one new install of its app), never because the list lacks a row: an unplugged drive, an unreadable library or a second copy look the same in the list.
 - A game's trainer is chosen per engine (`selection.json`). `trainer-links.json` is taken once as pending links, each given its engine when a listed trainer names it (a `Ref` does not say its engine), and is never written. A chosen release is kept per game and trainer (`games.json`) only until a newer one comes out: an old one kept for good would hide the trainer's updates.

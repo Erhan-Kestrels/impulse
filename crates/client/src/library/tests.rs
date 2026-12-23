@@ -1,4 +1,5 @@
 mod collections;
+mod editions;
 mod imports;
 mod search;
 
@@ -40,6 +41,7 @@ pub(super) fn record(id: &str, title: &str, store: &str, builds: Option<&[u32]>)
         id,
         title_id: title.into(),
         name: "Chained Echoes".into(),
+        edition: None,
         terms: Vec::new(),
         store_ids: vec![StoreId::parse(store).unwrap()],
         exe: None,
@@ -89,7 +91,7 @@ fn catalog() -> Vec<model::Game> {
 
 /// The listed game's link.
 /// Every game chose `to`, of the engine `e`.
-fn link(to: &'static str) -> impl Fn(&GameId) -> Chosen {
+fn link(to: &'static str) -> impl Fn(&Game) -> Chosen {
     move |_| Chosen { active: Some(engine()), engines: vec![(engine(), Ref::parse(to), Vec::new())] }
 }
 
@@ -102,7 +104,7 @@ fn a_game_without_a_trainer_offers_one_release_per_trainer_of_its_title() {
     let list = listed(catalog(), Some(7));
     let game = &list.games[0];
     assert!(game.support == Support::NoTrainer && game.offer().is_none());
-    let others: Vec<_> = game.others.iter().map(|other| (other.record.id.to_string(), &*other.store)).collect();
+    let others: Vec<_> = game.others().map(|other| (other.record.id.to_string(), &*other.store)).collect();
     assert_eq!(others, [("wand:2".to_owned(), "STEAM")]);
 }
 
@@ -110,7 +112,7 @@ fn a_game_without_a_trainer_offers_one_release_per_trainer_of_its_title() {
 fn a_title_is_its_sources_own() {
     let mut all = catalog();
     all.push(record("plugin-x:1", "t", "steam:8", Some(&[5])));
-    let others: Vec<_> = listed(all, Some(7)).games[0].others.iter().map(|other| other.record.id.to_string()).collect();
+    let others: Vec<_> = listed(all, Some(7)).games[0].others().map(|other| other.record.id.to_string()).collect();
     assert_eq!(others, ["wand:2"], "another source's title of the same id is not this one");
 }
 
@@ -161,7 +163,7 @@ fn switching_between_empty_engine_tabs_still_changes_the_selection() {
     let on = [engine(), model::EngineId::new("a").unwrap(), model::EngineId::new("b").unwrap()];
     let pick = |at: usize| {
         let active = Some(on[at].clone());
-        move |_: &GameId| Chosen { active: active.clone(), ..Chosen::default() }
+        move |_: &Game| Chosen { active: active.clone(), ..Chosen::default() }
     };
     list.relink(pick(1), &[], &on);
     let empty = list.games[0].stamp.clone();
@@ -209,7 +211,7 @@ fn the_engine_in_use_shows_its_own_trainer_or_none_and_one_turned_off_gives_way_
     };
     let chosen = |kept: Vec<Ref>| {
         let ce = ce.clone();
-        move |_: &GameId| Chosen { active: Some(ce.clone()), engines: vec![(ce.clone(), None, kept.clone())] }
+        move |_: &Game| Chosen { active: Some(ce.clone()), engines: vec![(ce.clone(), None, kept.clone())] }
     };
     let mut list = listed_at(catalog(), 1, Some(5));
     list.relink(chosen(vec![Ref::parse("tables:a").unwrap()]), std::slice::from_ref(&table), &[engine(), ce.clone()]);
@@ -222,7 +224,7 @@ fn the_engine_in_use_shows_its_own_trainer_or_none_and_one_turned_off_gives_way_
     );
     assert_eq!(list.keeping(&table.offer.id).count(), 1);
 
-    let wrong = |_: &GameId| Chosen { active: Some(engine()), engines: vec![(engine(), Some(table.offer.id.clone()), Vec::new())] };
+    let wrong = |_: &Game| Chosen { active: Some(engine()), engines: vec![(engine(), Some(table.offer.id.clone()), Vec::new())] };
     list.relink(wrong, std::slice::from_ref(&table), &[engine(), ce.clone()]);
     assert_eq!(list.games[0].offer().unwrap().engine, engine(), "a stale link cannot change an offer's engine");
 
@@ -231,7 +233,7 @@ fn the_engine_in_use_shows_its_own_trainer_or_none_and_one_turned_off_gives_way_
     assert_eq!((game.engine.as_ref().map(|e| e.as_str()), game.offer().map(|o| o.id.to_string())), (Some("e"), Some("wand:2".into())));
 
     // Its own engine off and nothing chosen: the first on, with nothing in use.
-    list.relink(|_: &GameId| Chosen::default(), &[], std::slice::from_ref(&ce));
+    list.relink(|_: &Game| Chosen::default(), &[], std::slice::from_ref(&ce));
     let game = &list.games[0];
     assert_eq!((game.engine.as_ref().map(|e| e.as_str()), game.offer().is_none()), (Some("ce"), true));
 }
@@ -249,7 +251,7 @@ fn a_record_another_launcher_recorded_at_the_folder_shows_and_starts_through_tha
     let game = &list.games[0];
     assert_eq!((game.id.as_str(), game.store.as_deref()), (r"store:epic:4@c:\games\echoes", Some("GOG")), "the row stays the folder's");
     assert_eq!(game.page.as_ref().map(|(launcher, _)| *launcher), Some("GOG Galaxy"));
-    assert_eq!(game.target().unwrap().0.origin, Origin::Launcher(StoreId::parse("gog:1").unwrap()));
+    assert_eq!(game.target().unwrap().install.origin, Origin::Launcher(StoreId::parse("gog:1").unwrap()));
     assert_eq!(sources::entries(game, None).0[0].1, sources::Label::Store("GOG".into()));
     let finds = list.finds();
     assert!(finds.iter().all(|find| find.name != "Echoes Renamed"), "not a game of its own");
@@ -319,7 +321,7 @@ fn library_mutations_keep_picked_and_list_in_sync() {
     let alone = found(Origin::Picked(picked_only_exe), "c:/custom", &[(&all[1].id, None)]);
     let mut lib =
         list(&all, vec![launcher], vec![Pick { key: steam.clone(), record: None, found: Some(alone), used: true }], Vec::new(), &paths);
-    lib.pick(&gog, found(Origin::Picked(picked_exe), "c:/custom", &[(&all[0].id, None)]), &mut picked);
+    lib.pick(&gog, found(Origin::Picked(picked_exe), "c:/custom", &[(&all[0].id, None)]), &mut picked, &mut Selections::load(&paths));
     assert_eq!(picked.snapshot().used(&gog), Some(true));
     assert!(lib.switch(&gog, &mut picked));
     assert_eq!(picked.snapshot().used(&gog), Some(false));
