@@ -396,6 +396,7 @@ cheats-save = 저장
 # Optional selector: $count
 cheats-saved = { $saved }개 저장됨
 cheats-save-tip = 실행 중에 켜 둔 모드가 다음 실행 시에도 자동으로 켜집니다.
+# cheats-unsaved = The trainer doesn't let Save keep this mod.
 cheats-reset = 초기화
 cheats-reset-all = 모두 초기화
 cheats-clear-saved = 저장 항목 지우기

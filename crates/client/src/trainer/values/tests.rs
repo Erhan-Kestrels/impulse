@@ -59,6 +59,21 @@ fn a_list_starts_unselected_without_sending_the_sentinel_or_resetting_to_an_item
 }
 
 #[test]
+fn only_a_value_save_never_brings_back_is_unsaved() {
+    let unkept = |button| Args { button, unkept: true, ..Default::default() };
+    let sheet = sheet(vec![
+        cheat("kept", Kind::Slider, Args::default()),
+        cheat("range", Kind::Slider, unkept(None)),
+        cheat("runes", Kind::Number, unkept(Some(Apply::Set))),
+        cheat("add", Kind::Number, unkept(Some(Apply::Add))),
+        cheat("item", Kind::Selection, Args { once: true, ..unkept(Some(Apply::Set)) }),
+        cheat("refill", Kind::Button, unkept(None)),
+    ]);
+    let unsaved: Vec<_> = (0..sheet.cheats().len()).filter(|&i| sheet.unsaved(i)).collect();
+    assert_eq!(unsaved, [1, 2]);
+}
+
+#[test]
 fn an_unkept_list_without_a_default_stays_manual() {
     let args = Args { initial: Some(-1.), options: vec!["A".into()], unkept: true, ..Default::default() };
     let mut sheet = sheet(vec![cheat("item", Kind::Selection, args)]);

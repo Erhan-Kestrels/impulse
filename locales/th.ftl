@@ -396,6 +396,7 @@ cheats-save = บันทึก
 # Optional selector: $count
 cheats-saved = บันทึกแล้ว { $saved }
 cheats-save-tip = ม็อดที่เปิดค้างไว้ตอนจบ จะเปิดอีกครั้งในรอบถัดไป
+# cheats-unsaved = The trainer doesn't let Save keep this mod.
 cheats-reset = รีเซ็ต
 cheats-reset-all = รีเซ็ตทั้งหมด
 cheats-clear-saved = ล้างที่บันทึกไว้

@@ -423,6 +423,7 @@ cheats-save = Speichern
 # Optional selector: $count
 cheats-saved = Gespeichert { $saved }
 cheats-save-tip = Mods, die am Ende einer Sitzung aktiv sind, werden beim nächsten Start wieder aktiviert.
+# cheats-unsaved = The trainer doesn't let Save keep this mod.
 cheats-reset = Reset
 cheats-reset-all = Alle zurücksetzen
 cheats-clear-saved = Gespeicherte löschen

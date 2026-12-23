@@ -445,6 +445,7 @@ cheats-saved = { $count ->
    *[other] { $saved } salvos
 }
 cheats-save-tip = Os mods ativos no fim da sessão são reativados na próxima.
+# cheats-unsaved = The trainer doesn't let Save keep this mod.
 cheats-reset = Resetar
 cheats-reset-all = Resetar tudo
 cheats-clear-saved = Limpar salvos

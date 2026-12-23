@@ -411,6 +411,7 @@ cheats-save = Save
 # Optional selector: $count
 cheats-saved = Saved { $saved }
 cheats-save-tip = The mods a run leaves on come back on at the next one.
+cheats-unsaved = The trainer doesn't let Save keep this mod.
 cheats-reset = Reset
 cheats-reset-all = Reset all
 cheats-clear-saved = Clear saved

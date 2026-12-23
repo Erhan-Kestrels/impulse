@@ -443,6 +443,7 @@ cheats-save = Зберегти
 # Optional selector: $count
 cheats-saved = Збережено { $saved }
 cheats-save-tip = Моди, які залишаться ввімкненими наприкінці сесії, автоматично ввімкнуться наступного разу.
+# cheats-unsaved = The trainer doesn't let Save keep this mod.
 cheats-reset = Скинути
 cheats-reset-all = Скинути все
 cheats-clear-saved = Очистити збережені

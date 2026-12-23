@@ -396,6 +396,7 @@ cheats-save = Simpan
 # Optional selector: $count
 cheats-saved = { $saved } tersimpan
 cheats-save-tip = Mod yang aktif di sesi ini akan aktif kembali pada sesi berikutnya.
+# cheats-unsaved = The trainer doesn't let Save keep this mod.
 cheats-reset = Reset
 cheats-reset-all = Reset semua
 cheats-clear-saved = Hapus yang tersimpan

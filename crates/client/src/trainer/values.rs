@@ -115,6 +115,13 @@ impl Sheet {
         args.button == Some(Apply::Set) && !args.once && !args.unkept && !self.unsupported(index)
     }
 
+    /// A value of the user's that Save never brings back; an action leaves none.
+    pub fn unsaved(&self, index: usize) -> bool {
+        let Cheat { kind, args, .. } = &self.cheats[index];
+        let valued = matches!(kind, Kind::Toggle | Kind::Slider | Kind::Number | Kind::Selection);
+        valued && !args.once && args.button != Some(Apply::Add) && !self.unsupported(index) && !self.restores(index)
+    }
+
     pub fn can_save(&self) -> bool {
         (0..self.cheats.len()).any(|i| self.restores(i))
     }

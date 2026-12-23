@@ -441,6 +441,7 @@ cheats-save = Сохранять
 # Optional selector: $count
 cheats-saved = Сохранено { $saved }
 cheats-save-tip = Моды, которые вы оставите включёнными, снова заработают при следующем запуске трейнера.
+# cheats-unsaved = The trainer doesn't let Save keep this mod.
 cheats-reset = Сброс
 cheats-reset-all = Сбросить всё
 cheats-clear-saved = Очистить сохранённые

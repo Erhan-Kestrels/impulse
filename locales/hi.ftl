@@ -411,6 +411,7 @@ cheats-save = सेव करें
 # Optional selector: $count
 cheats-saved = { $saved } सेव
 cheats-save-tip = खेलते समय जो मॉड चालू रहते हैं, वे अगली बार भी चालू मिलेंगे।
+# cheats-unsaved = The trainer doesn't let Save keep this mod.
 cheats-reset = रीसेट करें
 cheats-reset-all = सब रीसेट करें
 cheats-clear-saved = सेव किए साफ़ करें

@@ -383,6 +383,7 @@ cheats-save = 儲存
 # Optional selector: $count
 cheats-saved = 已儲存 { $saved }
 cheats-save-tip = 結束時仍保持開啟的修改項目，會在下次執行時自動恢復開啟。
+# cheats-unsaved = The trainer doesn't let Save keep this mod.
 cheats-reset = 重設
 cheats-reset-all = 全部重設
 cheats-clear-saved = 清除已儲存項目

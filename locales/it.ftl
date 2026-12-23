@@ -429,6 +429,7 @@ cheats-saved = { $count ->
    *[other] { $saved } salvate
 }
 cheats-save-tip = Le mod che lasci attive si riattivano alla prossima sessione.
+# cheats-unsaved = The trainer doesn't let Save keep this mod.
 cheats-reset = Reset
 cheats-reset-all = Reset tutto
 cheats-clear-saved = Azzera salvate

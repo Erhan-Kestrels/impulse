@@ -383,6 +383,7 @@ cheats-save = 保存
 # Optional selector: $count
 cheats-saved = 保存済み { $saved }
 cheats-save-tip = ゲームの終了時に有効だったチート項目を、次回起動時に再び有効にします。
+# cheats-unsaved = The trainer doesn't let Save keep this mod.
 cheats-reset = リセット
 cheats-reset-all = すべてリセット
 cheats-clear-saved = 保存分をクリア

@@ -411,6 +411,7 @@ cheats-save = Kaydet
 # Optional selector: $count
 cheats-saved = { $saved } kayıtlı
 cheats-save-tip = Oturumu bitirirken açık bıraktığın hileler sonraki oturumda yeniden açılır.
+# cheats-unsaved = The trainer doesn't let Save keep this mod.
 cheats-reset = Sıfırla
 cheats-reset-all = Tümünü sıfırla
 cheats-clear-saved = Kayıtlıları temizle

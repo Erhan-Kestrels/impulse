@@ -441,6 +441,7 @@ cheats-saved = { $count ->
    *[other] Guardados { $saved }
 }
 cheats-save-tip = Los mods que dejes activos al cerrar la sesión se reactivan en la siguiente.
+# cheats-unsaved = The trainer doesn't let Save keep this mod.
 cheats-reset = Reset
 cheats-reset-all = Restablecer todo
 cheats-clear-saved = Borrar guardados
