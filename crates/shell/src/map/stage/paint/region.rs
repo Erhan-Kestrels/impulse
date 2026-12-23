@@ -68,7 +68,9 @@ fn outline(corners: &[Point<Pixels>], seen: Bounds<Pixels>, width: Pixels) -> Op
 fn sides(corners: &[Point<Pixels>], seen: Bounds<Pixels>) -> Option<impl Iterator<Item = (usize, bool)>> {
     let shown = move |at: usize| {
         let (from, to) = (corners[at % corners.len()], corners[(at + 1) % corners.len()]);
-        seen.intersects(&Bounds::from_corners(from.min(&to), from.max(&to)))
+        // By its ends, not its box: far off the view, a width rounds the near end away.
+        let (low, high, end) = (from.min(&to), from.max(&to), seen.bottom_right());
+        low.x < end.x && low.y < end.y && high.x > seen.left() && high.y > seen.top()
     };
     // From one that misses it: a stretch then never begins or ends where it can be seen.
     let missed = (0..corners.len()).find(|&at| !shown(at))?;
@@ -118,5 +120,12 @@ mod tests {
         assert_eq!(drawn(90., -5., 20., 20.), Some(vec![(0, true), (1, false)]), "a corner on the view is joined");
         assert_eq!(drawn(-5., -5., 20., 20.), Some(vec![(3, true), (0, false)]), "so is the one the ring begins at");
         assert_eq!(drawn(-5., 40., 110., 20.), Some(vec![(1, true), (3, true)]), "apart, two lines");
+    }
+
+    #[test]
+    fn a_side_from_far_off_the_view_is_drawn() {
+        let far = [(-2147483648., 100.), (52., 100.), (52., 9000.), (-2147483648., 9000.)].map(|(x, y)| point(px(x), px(y)));
+        let seen = Bounds::new(point(px(41.), px(0.)), size(px(800.), px(600.)));
+        assert_eq!(sides(&far, seen).unwrap().collect::<Vec<_>>(), [(0, true), (1, false)]);
     }
 }

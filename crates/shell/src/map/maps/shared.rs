@@ -52,7 +52,7 @@ impl Maps {
     pub fn present(&mut self, active: bool, cx: &mut Context<Self>) {
         let active = active && self.watched;
         if self.board.read(cx).presenting != active {
-            self.board.update(cx, |board, _| board.presenting = active);
+            self.board.update(cx, |board, cx| board.set_presenting(active, cx));
             if !self.is_open(cx) {
                 self.follow_board(cx);
             }

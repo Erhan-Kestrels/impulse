@@ -403,6 +403,14 @@ impl Board {
         }
     }
 
+    /// Another screen shows the map: it alone asks while nobody sees the open one.
+    pub(super) fn set_presenting(&mut self, presenting: bool, cx: &mut Context<Self>) {
+        self.presenting = presenting;
+        if self.open && !self.seen {
+            self.watch(cx);
+        }
+    }
+
     pub fn set_open(&mut self, open: bool, cx: &mut Context<Self>) {
         self.open = open;
         if !open {

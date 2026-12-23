@@ -166,7 +166,10 @@ impl Stage {
         let scale = f64::from(window.scale_factor());
         let reach = if turns { size.0.hypot(size.1) / 2. } else { f64::from(CONE) } * scale;
         let span = self.camera.map_or(0., |camera| camera.span) * scale;
-        let next = self.walk(player, seconds, |length, turn| length * span + turn * reach);
+        // The wait was for the fix before: the way to a new one starts now.
+        let walked = if self.goal == player { seconds } else { seconds.min(FRAME.as_secs_f64()) };
+        self.goal = player;
+        let next = walk(&mut self.player, player, walked, |length, turn| length * span + turn * reach);
         if self.follow {
             self.center_on_player();
         }
@@ -184,26 +187,27 @@ impl Stage {
             _ => {}
         }
     }
+}
 
-    /// Eases the drawn player toward `target`; when its next step shows, none once there. A teleport is not eased.
-    /// `pixels`: how much of the view a move and a turn cover.
-    fn walk(&mut self, target: Option<Walk>, seconds: f64, pixels: impl Fn(f64, f64) -> f64) -> Option<Duration> {
-        let (Some(target), Some(shown)) = (target, &mut self.player) else {
-            self.player = target;
-            return None;
-        };
-        let length = (target.at.x - shown.at.x).hypot(target.at.y - shown.at.y);
-        let turn = shown.bearing.zip(target.bearing).map_or(0., |(from, to)| arc(from.angle, to.angle));
-        let part = 1. - (-seconds / WALK).exp();
-        let next = step(pixels(length, turn.abs()) * (1. - part)).filter(|_| length < JUMP);
-        if next.is_none() {
-            *shown = target;
-            return None;
-        }
-        shown.at = Point { x: shown.at.x + (target.at.x - shown.at.x) * part, y: shown.at.y + (target.at.y - shown.at.y) * part };
-        shown.bearing = target.bearing.map(|to| Bearing { angle: to.angle - turn * (1. - part), ..to });
-        next
+/// Eases `drawn` toward `target`; when its next step shows, none once there. A jump is not eased, the turn with it is.
+/// `pixels`: how much of the view a move and a turn cover.
+fn walk(drawn: &mut Option<Walk>, target: Option<Walk>, seconds: f64, pixels: impl Fn(f64, f64) -> f64) -> Option<Duration> {
+    let (Some(target), Some(shown)) = (target, &mut *drawn) else {
+        *drawn = target;
+        return None;
+    };
+    let part = 1. - (-seconds / WALK).exp();
+    let (dx, dy) = (target.at.x - shown.at.x, target.at.y - shown.at.y);
+    let length = Some(dx.hypot(dy)).filter(|length| *length < JUMP);
+    let turn = shown.bearing.zip(target.bearing).map_or(0., |(from, to)| arc(from.angle, to.angle));
+    let next = step(pixels(length.unwrap_or(0.), turn.abs()) * (1. - part));
+    if next.is_none() {
+        *shown = target;
+        return None;
     }
+    shown.at = if length.is_some() { Point { x: shown.at.x + dx * part, y: shown.at.y + dy * part } } else { target.at };
+    shown.bearing = target.bearing.map(|to| Bearing { angle: to.angle - turn * (1. - part), ..to });
+    next
 }
 
 /// How long the walk takes over the next `STEP` with `left` device pixels to go; none when what is left does not show.
@@ -236,5 +240,15 @@ mod tests {
         }
         // However far, no more than the easing lasts.
         assert!(frames(5000., display).0 <= 144);
+    }
+
+    #[test]
+    fn a_jump_is_there_at_once_and_its_turn_is_eased() {
+        let at = |x, angle| Walk { at: Point { x, y: 0. }, bearing: Some(Bearing { angle, fresh: true }) };
+        let mut drawn = Some(at(0., 0.));
+        let next = walk(&mut drawn, Some(at(JUMP * 2., 1.)), 0.01, |length, turn| (length + turn) * 100.);
+        let shown = drawn.unwrap();
+        assert!(next.is_some() && shown.at.x == JUMP * 2.);
+        assert!((0.01..0.5).contains(&shown.bearing.unwrap().angle));
     }
 }
