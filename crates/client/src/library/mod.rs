@@ -2,6 +2,7 @@
 
 mod choice;
 mod collection;
+mod edition;
 mod engine;
 mod executable;
 mod facts;
@@ -23,6 +24,7 @@ use launchers::Found;
 use model::{EngineId, Image, Imported, Install, MapOffer, Match, Offer, Origin, Ref, SourceId, StoreId};
 
 pub use choice::{Choice, Tab};
+pub use edition::Edition;
 pub use find::Find;
 pub use holds::{Hold, Holds};
 pub use id::GameId;
@@ -81,8 +83,12 @@ pub struct Game {
     pub engine: Option<EngineId>,
     /// What it has of each engine.
     pub tabs: Vec<Tab>,
-    /// The title's other releases with a trainer, one per trainer, other than its own's.
-    pub others: Vec<Release>,
+    /// The title's releases with a trainer, one per trainer (`others`).
+    pub releases: Vec<Release>,
+    /// The records of its installs that are different editions, and those with an edition's file; none for one game.
+    pub parts: Vec<Arc<model::Game>>,
+    /// The edition the user picked, by its file; it may be gone from the install. Read by `Library::select`.
+    pub picked: Option<Arc<str>>,
     /// The install in use, with the records it is: a launcher's, or an executable the user picked; `None` for a
     /// catalog game (`browse`).
     pub install: Option<Found>,
@@ -180,15 +186,9 @@ impl Game {
     fn switch(&mut self) {
         if let (Some(install), Some(other)) = (&mut self.install, &mut self.other) {
             mem::swap(install, other);
+            self.picked = None;
             self.judge();
         }
-    }
-
-    /// Uses `picked`, an executable the user picked; the launcher's install stays as the other.
-    fn pick(&mut self, picked: Found) {
-        let previous = [self.install.replace(picked), self.other.take()];
-        self.other = previous.into_iter().flatten().find(|found| !found.install.origin.is_picked());
-        self.judge();
     }
 
     /// Forgets the picked executable. `false`: it was the only install.
@@ -196,6 +196,7 @@ impl Game {
         if self.install.as_ref().is_some_and(|found| found.install.origin.is_picked()) {
             let Some(launcher) = self.other.take() else { return false };
             self.install = Some(launcher);
+            self.picked = None;
             self.judge();
         }
         self.other = None;
@@ -229,13 +230,13 @@ pub struct Library {
 #[derive(Clone)]
 pub struct Release {
     pub record: Arc<model::Game>,
-    /// Its store, as the app prints it.
+    /// Its store and edition, as the app prints them.
     pub store: Arc<str>,
 }
 
 impl Release {
     fn of(record: &model::Game) -> Self {
-        Self { store: store_of(record).into(), record: Arc::new(record.clone()) }
+        Self { store: release_of(record).into(), record: Arc::new(record.clone()) }
     }
 }
 
@@ -303,11 +304,21 @@ impl Library {
         true
     }
 
-    /// Uses `install`, an executable the user picked, as the game's active source and keeps it in `picked`.
-    pub fn pick(&mut self, id: &GameId, install: Found, picked: &mut Picked) {
+    /// Uses `install`, an executable the user picked, as the game's active source and keeps it in `picked`; the edition
+    /// it runs is picked with it.
+    pub fn pick(&mut self, id: &GameId, install: Found, picked: &mut Picked, selections: &mut Selections) {
         picked.keep(picked.key(id, &self.picks_moved), &install);
+        let catalog = self.catalog.clone();
         if let Some(game) = self.game_mut(id) {
-            game.pick(install);
+            let was = game.edition_used();
+            game.other = [game.install.take(), game.other.take()].into_iter().flatten().find(|found| !found.install.origin.is_picked());
+            game.install = Some(install);
+            game.tell_apart(|id| catalog.iter().find(|record| record.id == *id));
+            game.picked = None;
+            game.judge();
+            if let Some(edition) = game.edition_started() {
+                selections.use_edition(id, was.as_deref().unwrap_or(&edition), &edition);
+            }
             self.index();
         }
     }
@@ -328,12 +339,30 @@ impl Library {
     /// engine once its trainer is listed. Returns games whose selected engine or trainer stamp changed.
     pub fn select(&mut self, selections: &mut Selections, imports: &[Imported], on: &[EngineId]) -> Vec<GameId> {
         selections.resolve(&self.catalog, imports);
-        self.relink(|game| selections.chosen(game), imports, on)
+        let (mut read, mut shown) = (Vec::new(), false);
+        for game in &mut self.games {
+            if let Some(picked) = selections.edition(&game.id).filter(|picked| game.picked.as_deref() != Some(picked)) {
+                let game = Arc::make_mut(game);
+                let (was, record) = (game.stamp.clone(), game.record_id().cloned());
+                game.use_edition(picked);
+                shown |= game.record_id() != record.as_ref();
+                if game.stamp != was {
+                    read.push(game.id.clone());
+                }
+            }
+        }
+        // `row_of` finds a record's row by the one shown first.
+        if shown {
+            self.index();
+        }
+        let changed = self.relink(|game| selections.chosen(&game.id, game.edition().as_deref()), imports, on);
+        read.retain(|id| !changed.contains(id));
+        [changed, read].concat()
     }
 
     /// Gives each game what `chosen` names (`choice::resolve`).
-    fn relink(&mut self, chosen: impl Fn(&GameId) -> Chosen, imports: &[Imported], on: &[EngineId]) -> Vec<GameId> {
-        let selections: Vec<_> = self.games.iter().map(|game| chosen(&game.id)).collect();
+    fn relink(&mut self, chosen: impl Fn(&Game) -> Chosen, imports: &[Imported], on: &[EngineId]) -> Vec<GameId> {
+        let selections: Vec<_> = self.games.iter().map(|game| chosen(game)).collect();
         let ids = selections.iter().flat_map(|selection| &selection.engines).flat_map(|(_, current, kept)| current.iter().chain(kept));
         let find = choice::lookup(&self.catalog, imports, ids);
         let mut changed = Vec::new();
@@ -424,6 +453,12 @@ pub fn by_name(a: &str, b: &str) -> Ordering {
 /// A record's first store in upper case, as the app prints it.
 pub fn store_of(record: &model::Game) -> String {
     record.store_ids.first().map_or(String::new(), |id| launchers::store_name(id.store()))
+}
+
+/// `store_of` with the record's edition: what tells a title's releases apart.
+pub fn release_of(record: &model::Game) -> String {
+    let store = store_of(record);
+    record.edition.as_ref().map_or(store.clone(), |edition| format!("{store} {edition}").trim_start().to_owned())
 }
 
 /// The launcher's name; `None` for a picked executable.

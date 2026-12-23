@@ -28,7 +28,7 @@ use std::{
 
 use model::{Game, Image, Install, Match, Origin, Ref, StoreId};
 
-pub use custom::{install, owners};
+pub use custom::{edition, install, owners};
 pub use shortcut::shortcut;
 pub use start::start;
 pub use steam::hero as steam_hero;
@@ -115,6 +115,18 @@ pub fn same_install(record: &Game, game: &Game, store_id: &StoreId) -> bool {
 /// The remaining check for `same_install` when both records came from the same store ID bucket.
 pub fn same_version_file(record: &Game, game: &Game) -> bool {
     record.exe.as_deref().zip(game.exe.as_deref()).is_some_and(|(a, b)| a.eq_ignore_ascii_case(b))
+}
+
+/// Whether two records of a title are different games of one install: a store id in common, but each its own version file
+/// and edition. Stores name different files of one game too, and so do builds of it the source does not tell apart.
+pub fn apart(a: &Game, b: &Game) -> bool {
+    let files = a.exe.as_deref().zip(b.exe.as_deref());
+    let shared = || a.store_ids.iter().any(|id| b.store_ids.iter().any(|other| id.as_str().eq_ignore_ascii_case(other.as_str())));
+    a.id.source() == b.id.source()
+        && a.title_id == b.title_id
+        && a.edition != b.edition
+        && files.is_some_and(|(a, b)| !same_path(Path::new(a), Path::new(b)))
+        && shared()
 }
 
 /// An install, with the catalog's records it is: the first is the one shown; none when no record names it.
@@ -231,9 +243,15 @@ fn joined(install: &Install, others: &[&Install]) -> Install {
     install
 }
 
-/// An install's records, the shown one first: the one whose trainer knows the build, else one with a trainer; of
-/// several, one not retired, then the newest, else the first in the catalog.
-fn ranked<'a>(mut matches: Vec<(&'a Game, Match)>) -> Vec<Match> {
+/// An install's records, the shown one first.
+fn ranked(mut matches: Vec<(&Game, Match)>) -> Vec<Match> {
+    rank(&mut matches);
+    matches.into_iter().map(|(_, matched)| matched).collect()
+}
+
+/// Best first: the one whose trainer knows the build, else one with a trainer; of several, one not retired, then the
+/// newest, else the first in the catalog.
+fn rank<'a>(matches: &mut [(&'a Game, Match)]) {
     let rank = |(game, matched): &(&'a Game, Match)| {
         let offer = game.trainer.as_ref();
         let known =
@@ -241,7 +259,6 @@ fn ranked<'a>(mut matches: Vec<(&'a Game, Match)>) -> Vec<Match> {
         Reverse((known, offer.map(|offer| (!offer.retired, offer.revision.as_deref()))))
     };
     matches.sort_by_key(rank);
-    matches.into_iter().map(|(_, matched)| matched).collect()
 }
 
 /// One launcher's records, timed: a slow disk or a scanning antivirus shows in the log.

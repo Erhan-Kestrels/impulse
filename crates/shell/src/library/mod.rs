@@ -8,13 +8,15 @@ mod picker;
 mod scan;
 mod search;
 mod sidebar;
+mod source;
 mod source_menu;
 mod tables;
 mod tables_list;
 
 use std::{
+    collections::HashMap,
     mem,
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::Arc,
     time::{Duration, Instant},
 };
@@ -22,7 +24,7 @@ use std::{
 use blocking::unblock;
 use client::{
     Registry,
-    library::{self as listing, Forgotten, Game, GameId, Holds, Links, Picked, Selections, sources},
+    library::{self as listing, Game, GameId, Holds, Links, Picked, Selections, sources},
     storage::Paths,
 };
 use futures::channel::oneshot;
@@ -116,6 +118,8 @@ pub struct Library {
     catalog_asked: Instant,
     /// Games added since the last scan landed: told by the next one whether it lists them.
     adding: Vec<(GameId, oneshot::Sender<Option<GameId>>)>,
+    /// The executables being read for `pick`; a later choice of the game's source drops its own.
+    picking: HashMap<GameId, Task<()>>,
 }
 
 impl EventEmitter<LibraryEvent> for Library {}
@@ -193,6 +197,7 @@ impl Library {
             catalog_ready: false,
             catalog_asked: Instant::now(),
             adding: Vec::new(),
+            picking: HashMap::new(),
         }
     }
 
@@ -267,7 +272,7 @@ impl Library {
     }
 
     /// A catalog refresh can still split a folder-only match into several games.
-    pub fn hosted(&self, exe: &std::path::Path) -> Option<Vec<GameId>> {
+    pub fn hosted(&self, exe: &Path) -> Option<Vec<GameId>> {
         self.scanned().filter(|_| self.catalog_ready).map(|list| list.games_of(exe))
     }
 
@@ -334,14 +339,6 @@ impl Library {
         }));
     }
 
-    /// Uses the game's other install, unless a run occupies the game.
-    pub fn switch(&mut self, id: &GameId, cx: &mut Context<Self>) {
-        let Some(list) = self.list.as_mut().filter(|_| !self.holds.holds(id)) else { return };
-        if list.switch(id, &mut self.picked) {
-            switched(cx);
-        }
-    }
-
     /// The title the user linked `id` to, whether its source is there or not.
     pub fn link(&self, id: &GameId) -> Option<Ref> {
         self.links.get(id)
@@ -358,46 +355,6 @@ impl Library {
         if self.links.clear(id) {
             cx.emit(LibraryEvent::Linked);
             cx.notify();
-        }
-    }
-
-    /// Makes `exe` the source of a listed game, read as the catalog record `record` (its own when `None`). A run may take
-    /// the game while the executable is read: it is asked again then.
-    pub fn pick(&mut self, id: GameId, exe: PathBuf, record: Option<&Ref>, cx: &mut Context<Self>) {
-        let Some(game) = self.game(&id).filter(|_| !self.holds.holds(&id)) else { return };
-        let chosen = record.and_then(|record| self.list.as_ref()?.catalog.iter().find(|game| game.id == *record));
-        let source = chosen.map_or_else(|| game.record.clone(), |record| Some(Arc::new(record.clone())));
-        cx.spawn(async move |library, cx| {
-            let Some(install) = unblock(move || sources::install(source.as_deref(), &exe)).await else { return };
-            library
-                .update(cx, |library, cx| {
-                    if library.holds.holds(&id) {
-                        return;
-                    }
-                    match &mut library.list {
-                        Some(list) => list.pick(&id, install, &mut library.picked),
-                        None => library.picked.keep(&id, &install),
-                    }
-                    switched(cx);
-                })
-                .ok();
-        })
-        .detach();
-    }
-
-    /// Forgets the game's picked executable; a game the user added leaves the list with it. A run occupying it keeps it.
-    pub fn forget(&mut self, id: &GameId, cx: &mut Context<Self>) {
-        if self.holds.holds(id) {
-            return;
-        }
-        let Some(list) = &mut self.list else {
-            self.picked.forget(id);
-            return;
-        };
-        match list.forget(id, &mut self.picked) {
-            Forgotten::Missing => {}
-            Forgotten::Switched => switched(cx),
-            Forgotten::Removed(without) => self.set(without, cx),
         }
     }
 
@@ -422,20 +379,13 @@ impl Library {
     /// Adds `games[at]` with its executable and opens it; a listed game takes it as its source. No `at`: a game of its
     /// own, with no record. Its id once it is listed and open.
     pub fn add(&mut self, exe: PathBuf, games: Arc<Vec<model::Game>>, at: Option<usize>, cx: &mut Context<Self>) -> Task<Option<GameId>> {
-        // A row added from this path keeps it, its executable changed since or not.
-        let id = GameId::exe(&exe);
-        let record = at.map(|at| &games[at].id);
-        let row = match self.game(&id) {
-            Some(_) => Some(id.clone()),
-            None => record.and_then(|record| self.row_of(record)).cloned(),
-        };
+        let record = at.map(|at| &sources::edition(&games, at, &exe).id);
+        let row = self.added(&exe, &games, at.as_slice()).or_else(|| self.row_of(record?).cloned());
         if let Some(row) = row {
-            if row != id {
-                self.pick(row.clone(), exe, record, cx);
-            }
-            self.open(row.clone(), cx);
+            self.reopen(row.clone(), exe, record, cx);
             return Task::ready(Some(row));
         }
+        let id = at.map_or_else(|| GameId::exe(&exe), |at| sources::added(&games, at, &exe));
         self.picked.set(&id, exe, record);
         let (told, landed) = oneshot::channel();
         self.adding.push((id, told));
@@ -446,7 +396,15 @@ impl Library {
 
     /// A scan with every pick landed: the games added before it open, and their adds learn whether their file was there.
     fn landed(&mut self, cx: &mut Context<Self>) {
-        for (id, told) in mem::take(&mut self.adding) {
+        let adding = mem::take(&mut self.adding);
+        let mut several = false;
+        for (id, _) in &adding {
+            several |= self.list.as_ref().is_some_and(|list| list.added(id, &mut self.selections));
+        }
+        if several {
+            self.relink(cx);
+        }
+        for (id, told) in adding {
             let listed = self.game(&id).is_some();
             if listed {
                 self.open(id.clone(), cx);
@@ -462,10 +420,4 @@ impl Library {
         let games = list.catalog.clone();
         self.add(exe, games, Some(at), cx).detach();
     }
-}
-
-fn switched(cx: &mut Context<Library>) {
-    cx.emit(OwnersChanged);
-    cx.emit(LibraryEvent::Switched);
-    rows_changed(cx);
 }

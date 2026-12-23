@@ -28,6 +28,7 @@ pub(super) fn relocate(members: &mut BTreeSet<GameId>, moves: &mut Vec<(GameId, 
 /// The scan ranks records best first. Keep that order within each title and for the old install's default.
 pub(super) fn split(
     mut found: Found,
+    all: &[model::Game],
     records: &HashMap<&Ref, &model::Game>,
     picks: &mut [Pick],
     moves: &mut Vec<(GameId, GameId)>,
@@ -62,7 +63,7 @@ pub(super) fn split(
                 Some((id, records[&matched.record]))
             });
             if let (Some((id, record)), None) = (named.next(), named.next()) {
-                pick.rebind(record);
+                pick.rebind(record, all);
                 return id.clone();
             }
         }
@@ -70,7 +71,7 @@ pub(super) fn split(
             return base.member(title(record));
         }
         if pick.record.is_none() {
-            pick.rebind(records[&rows[0].1.matches[0].record]);
+            pick.rebind(records[&rows[0].1.matches[0].record], all);
         }
         rows[0].0.clone()
     };
@@ -83,26 +84,33 @@ pub(super) fn split(
 }
 
 impl Library {
-    /// Move an old install's state once, not once per member. Without a pick, prefer the user's chosen trainer.
+    /// Move an old install's state once, not once per member. Without a pick, prefer the title of the edition the user
+    /// picked, there or not, then of the chosen trainer.
     pub fn migrate(&mut self, picked: &mut Picked, links: &mut Links, selections: &mut Selections) {
         for (from, to) in &mut self.installs_moved {
             if let Some(base) = to.collection()
                 && from.collection().is_none()
                 && !self.picks_moved.contains_key(from)
-                && let Some(id) = selections.in_use(from)
-                && let Some(record) = self.catalog.iter().find(|record| record.id == id)
                 && let Some(lead) = self.games.iter().find(|game| game.id == *to)
                 && let Some(base) = GameId::parse(base)
             {
-                let member = base.member(title(record));
                 let stores = [&lead.install, &lead.other].into_iter().flatten().flat_map(store_ids);
-                let releases = self.catalog.iter().filter(|game| title(game) == title(record));
-                if self.games.iter().any(|game| game.id == member)
-                    || releases
-                        .flat_map(|game| &game.store_ids)
-                        .any(|id| stores.clone().any(|store| id.as_str().eq_ignore_ascii_case(store.as_str())))
-                {
-                    *to = member;
+                let shared = |record: &model::Game| {
+                    record.store_ids.iter().any(|id| stores.clone().any(|store| id.as_str().eq_ignore_ascii_case(store.as_str())))
+                };
+                let edition = selections.edition(from).and_then(|file| {
+                    let mut named = self.catalog.iter().filter(|record| executable::names(record, file) && shared(record));
+                    let first = named.next()?;
+                    named.all(|record| title(record) == title(first)).then_some(first)
+                });
+                let chosen = || selections.in_use(from).and_then(|id| self.catalog.iter().find(|record| record.id == id));
+                if let Some(record) = edition.or_else(chosen) {
+                    let member = base.member(title(record));
+                    if self.games.iter().any(|game| game.id == member)
+                        || self.catalog.iter().any(|game| title(game) == title(record) && shared(game))
+                    {
+                        *to = member;
+                    }
                 }
             }
         }

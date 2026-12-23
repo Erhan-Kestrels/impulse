@@ -5,6 +5,11 @@ The newest entry must match the version in `Cargo.toml`. A `-pre` build reads th
 
 ## [Unreleased]
 
+### Features
+
+- Mass Effect Legendary Edition and other collections in one install list each game's .exe in ⋯. Each remembers its own trainer and Cheat Engine table.
+- With Save on, a mark shows which mods the trainer doesn't let Save keep.
+
 ### Fixes
 
 - Teleport to a place with no height stays off, with the reason, until the trainer tells yours. It could drop you under the ground.

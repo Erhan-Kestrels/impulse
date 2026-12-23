@@ -193,7 +193,6 @@ library-scanning-body 2aa43022548e7e4d
 library-empty-tag 6a4e2880f07a4774
 library-empty dee6e3283762602b
 library-empty-body 863e3e88ad7c0133
-library-source-exe 6a8f84b65806f112
 library-source-add 9d97755186fbaa34
 library-source-change 3864104aacfa8932
 library-source-remove 752c37069cefbf22
@@ -357,6 +356,7 @@ cheats-execute-done f0ecf3e9e02e5146
 cheats-save fd712c74849dcd27
 cheats-saved 02583249293c355c
 cheats-save-tip c297a39f77c077a8
+cheats-unsaved 70b349170372ddb2
 cheats-reset 1e95a2c9e99cd99f
 cheats-reset-all 05ac1361c9218590
 cheats-clear-saved 94b405f1ac43516c

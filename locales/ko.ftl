@@ -221,7 +221,6 @@ library-scanning-body = 게임 카탈로그와 런처를 확인하고 있습니�
 library-empty-tag = [ 게임 없음 ]
 library-empty = 설치된 게임을 찾지 못했습니다
 library-empty-body = Impulse는 Steam, Epic, GOG, Ubisoft, Xbox, Rockstar, EA에서 트레이너를 지원하는 게임을 찾습니다.
-library-source-exe = EXE  { $file }
 library-source-add = .exe 추가
 library-source-change = .exe 변경
 library-source-remove = .exe 제거
@@ -396,6 +395,7 @@ cheats-save = 저장
 # Optional selector: $count
 cheats-saved = { $saved }개 저장됨
 cheats-save-tip = 실행 중에 켜 둔 모드가 다음 실행 시에도 자동으로 켜집니다.
+# cheats-unsaved = The trainer doesn't let Save keep this mod.
 cheats-reset = 초기화
 cheats-reset-all = 모두 초기화
 cheats-clear-saved = 저장 항목 지우기

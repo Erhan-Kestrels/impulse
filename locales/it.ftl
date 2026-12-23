@@ -224,7 +224,6 @@ library-scanning-body = Impulse controlla il catalogo dei giochi e i tuoi launch
 library-empty-tag = [ Nessun gioco ]
 library-empty = Nessun gioco rilevato
 library-empty-body = Impulse cerca i giochi con un trainer tra quelli installati da Steam, Epic, GOG, Ubisoft, Xbox, Rockstar ed EA.
-library-source-exe = EXE  { $file }
 library-source-add = Aggiungi .exe
 library-source-change = Cambia .exe
 library-source-remove = Rimuovi .exe
@@ -429,6 +428,7 @@ cheats-saved = { $count ->
    *[other] { $saved } salvate
 }
 cheats-save-tip = Le mod che lasci attive si riattivano alla prossima sessione.
+# cheats-unsaved = The trainer doesn't let Save keep this mod.
 cheats-reset = Reset
 cheats-reset-all = Reset tutto
 cheats-clear-saved = Azzera salvate

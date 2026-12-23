@@ -48,6 +48,8 @@ fn meta(trainers: &Trainers, game: &Game, cx: &App) -> impl IntoElement {
         None if game.installed() => t(cx, key::TRAINER_VERSION_UNKNOWN),
         None => t(cx, key::TRAINER_NOT_INSTALLED),
     };
+    let store = game.store.as_ref().map_or_else(|| t(cx, key::PAGE_CUSTOM), SharedString::from);
+    let store = game.edition_name().map_or(store.clone(), |edition| format!("{store} {edition}").into());
     let profile = trainers.game_profile(&game.id);
     h_flex()
         .flex_wrap()
@@ -66,7 +68,7 @@ fn meta(trainers: &Trainers, game: &Game, cx: &App) -> impl IntoElement {
                 }),
         )
         .child(slash())
-        .child(text(Text::Meta, game.store.as_ref().map_or_else(|| t(cx, key::PAGE_CUSTOM), SharedString::from), cx))
+        .child(text(Text::Meta, store, cx))
         .when_some(game.trainer_from(), |meta, from| {
             meta.child(slash()).child(text(Text::Meta, tf(cx, key::TRAINER_FROM, &[("store", Arg::Str(&from.name))]), cx))
         })

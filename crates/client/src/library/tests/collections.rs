@@ -33,11 +33,11 @@ fn each_title_has_its_own_matches_build_and_trainers_regardless_of_rank() {
         assert_eq!(list.row_of(record), Some(&game.id));
         assert_eq!(reversed.row_of(record), Some(&game.id));
         assert_eq!(game.matches().count(), 1);
-        let target = game.target().unwrap().1.unwrap();
+        let target = game.target().unwrap().matched.unwrap();
         assert_eq!((&target.record, target.build), (record, Some(build)));
         assert_eq!(game.offer().map(|offer| &offer.id), Some(record));
         assert!(game.support == support);
-        assert_eq!(game.others.iter().map(|other| other.record.id.to_string()).collect::<Vec<_>>(), others);
+        assert_eq!(game.others().map(|other| other.record.id.to_string()).collect::<Vec<_>>(), others);
     }
     assert_ne!(list.games[0].id, list.games[1].id);
 }
@@ -195,7 +195,7 @@ fn a_missing_members_trainer_and_pick_never_go_to_the_ranked_default() {
     let base = GameId::of(&partial.install);
     let wanted = base.member(title(&all[0]));
     let mut selections = Selections::load(&paths);
-    selections.choose(&base, &Choice::record(&all[2]).unwrap());
+    selections.choose(&base, None, &Choice::record(&all[2]).unwrap());
     let mut library = shared(&all, partial.clone());
     library.migrate(&mut Picked::load(&paths), &mut Links::maps(&paths), &mut selections);
     assert_eq!(selections.in_use(&wanted), Some(all[2].id.clone()));
@@ -230,7 +230,7 @@ fn merged_state_follows_the_chosen_title_only_once() {
     let mut selections = Selections::load(&paths);
     let mut links = Links::maps(&paths);
     let mut picked = Picked::load(&paths);
-    selections.choose(&base, &Choice::record(&all[2]).unwrap());
+    selections.choose(&base, None, &Choice::record(&all[2]).unwrap());
     links.set(&base, &all[2].id);
     let mut list = shared(&all, gog(&[(&all[1].id, Some(7)), (&all[0].id, None)]));
     list.migrate(&mut picked, &mut links, &mut selections);

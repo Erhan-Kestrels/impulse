@@ -1,13 +1,17 @@
 //! The trainer each game uses (`selection.json`): the engine in use and each engine's choice, kept apart so going back
-//! to one restores it, with the ones each replaced kept besides until removed.
+//! to one restores it, with the ones each replaced kept besides until removed. A game whose install holds several
+//! editions (`super::edition`) has its choices per edition once the user picked one.
 
-use std::collections::BTreeMap;
+mod slot;
+
+use std::{collections::BTreeMap, iter};
 
 use model::{EngineId, Ref};
 use serde::{Deserialize, Serialize};
 
 use super::{Choice, GameId, Links};
 use crate::storage::{Paths, Stored};
+use slot::{Slot, Was};
 
 #[derive(Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -15,104 +19,66 @@ struct File {
     games: BTreeMap<GameId, Selection>,
 }
 
-/// As text: a choice that does not parse is ignored.
 #[derive(Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 struct Selection {
     /// The engine in use; `None`: the one of the game's own trainer.
     #[serde(skip_serializing_if = "Option::is_none")]
     active: Option<String>,
-    /// What each engine's choice names (`Choice::names`).
-    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
-    choices: BTreeMap<String, String>,
-    /// Each engine's other choices, newest first.
-    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
-    kept: BTreeMap<String, Vec<String>>,
-    /// An older build's trainer link, named the same way, until a listed trainer says its engine.
+    /// All its choices until an edition is picked, then those of `first`.
+    #[serde(flatten)]
+    own: Slot,
+    /// The edition the user picked, by its file in the install.
     #[serde(skip_serializing_if = "Option::is_none")]
-    legacy: Option<String>,
+    edition: Option<String>,
+    /// The one in use before the user picked any.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    first: Option<String>,
+    /// The other editions' choices, by file.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    editions: BTreeMap<String, Slot>,
 }
 
 impl Selection {
-    /// Takes `other`'s engine in use when this one has none chosen, and each engine's choice where it has none; the
-    /// rest of `other` is kept, after its own.
-    fn absorb(&mut self, other: Selection) {
-        if self.active.is_none() && self.legacy.is_none() {
-            (self.active, self.legacy) = (other.active, other.legacy);
-        }
-        for (engine, choice) in other.choices {
-            if self.choices.contains_key(&engine) {
-                self.keep(&engine, choice, usize::MAX);
-            } else {
-                self.drop_kept(&engine, &choice);
-                self.choices.insert(engine, choice);
-            }
-        }
-        for (engine, kept) in other.kept {
-            for choice in kept {
-                self.keep(&engine, choice, usize::MAX);
-            }
+    /// `edition`'s choices; `None` with none picked.
+    fn slot_mut(&mut self, edition: Option<&str>) -> &mut Slot {
+        match edition.filter(|_| self.first.as_deref() != edition) {
+            Some(edition) => self.editions.entry(edition.into()).or_default(),
+            None => &mut self.own,
         }
     }
 
-    fn take(&mut self, choice: &Choice) {
-        let engine = choice.offer.engine.as_str();
-        (self.active, self.legacy) = (Some(engine.into()), None);
-        self.set_current(engine, choice.names().to_string());
+    fn slots(&self) -> impl Iterator<Item = (Option<&str>, &Slot)> {
+        iter::once((self.first.as_deref(), &self.own)).chain(self.editions.iter().map(|(edition, slot)| (Some(edition.as_str()), slot)))
     }
 
-    /// Uses `names` on `engine`, the one it replaces kept first.
-    fn set_current(&mut self, engine: &str, names: String) {
-        self.drop_kept(engine, &names);
-        if let Some(was) = self.choices.insert(engine.into(), names) {
-            self.keep(engine, was, 0);
-        }
+    fn slots_mut(&mut self) -> impl Iterator<Item = (Option<&str>, &mut Slot)> {
+        iter::once((self.first.as_deref(), &mut self.own))
+            .chain(self.editions.iter_mut().map(|(edition, slot)| (Some(edition.as_str()), slot)))
     }
 
-    /// Keeps `choice` at `at` (or last) among `engine`'s other choices, unless it is in use or kept.
-    fn keep(&mut self, engine: &str, choice: String, at: usize) {
-        if self.choices.get(engine) == Some(&choice) {
-            return;
-        }
-        let kept = self.kept.entry(engine.into()).or_default();
-        if !kept.contains(&choice) {
-            kept.insert(at.min(kept.len()), choice);
-        }
+    /// Drops the editions left with no choice; `false` with nothing left to keep.
+    fn tidied(&mut self) -> bool {
+        self.editions.retain(|_, slot| *slot != Slot::default());
+        *self != Self::default()
     }
 
-    /// Where `names` was among `engine`'s kept ones, once dropped.
-    fn drop_kept(&mut self, engine: &str, names: &str) -> Option<usize> {
-        let kept = self.kept.get_mut(engine)?;
-        let at = kept.iter().position(|kept| kept == names);
-        kept.retain(|kept| kept != names);
-        if kept.is_empty() {
-            self.kept.remove(engine);
+    /// Takes `other`'s engine in use when this one has none chosen, and the choices of each slot it has none for.
+    fn absorb(&mut self, mut other: Selection) {
+        if self.active.is_none() && self.own.legacy.is_none() {
+            self.active = other.active;
+        } else {
+            other.own.legacy = None;
         }
-        at
-    }
-
-    /// Drops `names` from `engine`: in use, the newest kept takes its place. Where it was.
-    fn remove(&mut self, engine: &str, names: &str) -> Option<Was> {
-        if self.choices.get(engine).is_some_and(|choice| choice == names) {
-            match self.kept.get(engine).and_then(|kept| kept.first()).cloned() {
-                Some(next) => {
-                    self.drop_kept(engine, &next);
-                    self.choices.insert(engine.into(), next);
-                }
-                None => {
-                    self.choices.remove(engine);
-                }
-            }
-            return Some(Was::InUse);
+        // Another edition in use would leave this one's choices unused.
+        if self.edition.is_none() && self.own == Slot::default() {
+            (self.edition, self.first) = (other.edition, other.first.clone());
         }
-        self.drop_kept(engine, names).map(Was::Kept)
+        self.slot_mut(other.first.as_deref()).absorb(other.own);
+        for (edition, slot) in other.editions {
+            self.slot_mut(Some(&edition)).absorb(slot);
+        }
     }
-}
-
-/// Where a removed choice was: in use, or at an index among the kept.
-enum Was {
-    InUse,
-    Kept(usize),
 }
 
 /// A game's selection as the list resolves it.
@@ -129,7 +95,7 @@ pub struct Removed {
     game: GameId,
     engine: String,
     names: String,
-    was: Was,
+    was: Vec<(Option<String>, Was)>,
 }
 
 impl Removed {
@@ -153,36 +119,76 @@ impl Selections {
         if first {
             // One that does not parse would hold a moved install's own back (`absorb`).
             let valid = Links::older_trainers(paths).into_iter().filter(|(_, link)| Ref::parse(link).is_some());
-            let pending = valid.map(|(game, link)| (game, Selection { legacy: Some(link), ..Default::default() }));
+            let pending = valid
+                .map(|(game, link)| (game, Selection { own: Slot { legacy: Some(link), ..Default::default() }, ..Default::default() }));
             stored.get_mut().games.extend(pending);
         }
         Self(stored)
     }
 
-    pub fn chosen(&self, game: &GameId) -> Chosen {
-        let Some(selection) = self.0.games.get(game) else { return Chosen::default() };
-        let engines = selection.choices.keys().chain(selection.kept.keys().filter(|engine| !selection.choices.contains_key(*engine)));
-        let parse = |list: &[String]| list.iter().filter_map(|names| Ref::parse(names)).collect();
-        let engines = engines.filter_map(|engine| {
-            let current = selection.choices.get(engine).and_then(|names| Ref::parse(names));
-            Some((EngineId::new(engine)?, current, parse(selection.kept.get(engine).map_or(&[], Vec::as_slice))))
-        });
-        Chosen { active: selection.active.as_deref().and_then(EngineId::new), engines: engines.collect() }
+    /// The edition of `game` the user picked, by its file.
+    pub fn edition(&self, game: &GameId) -> Option<&str> {
+        self.0.games.get(game)?.edition.as_deref()
     }
 
-    /// Uses `choice` for `game`, the one it replaces kept. Saved at once.
-    pub fn choose(&mut self, game: &GameId, choice: &Choice) {
-        self.edit(game, |selection| selection.take(choice));
+    /// Uses the edition `to` of `game`, the first time instead of `from`: what the game had was that one's.
+    pub fn use_edition(&mut self, game: &GameId, from: &str, to: &str) {
+        self.edit(game, |selection| {
+            if selection.edition.replace(to.into()).is_none() {
+                selection.first = Some(from.into());
+                // A selection moved here may have brought its own.
+                if let Some(moved) = selection.editions.remove(from) {
+                    selection.own.absorb(moved);
+                }
+            }
+        });
+    }
+
+    /// What `game` uses as `edition` (`None`: not told apart). The other editions' choices are only offered.
+    pub fn chosen(&self, game: &GameId, edition: Option<&str>) -> Chosen {
+        let Some(selection) = self.0.games.get(game) else { return Chosen::default() };
+        let mut engines: Vec<(EngineId, Option<Ref>, Vec<Ref>)> = Vec::new();
+        let mine = selection.slots().filter(|(of, _)| *of == edition);
+        let others = selection.slots().filter(|(of, _)| *of != edition);
+        for (of, slot) in mine.chain(others) {
+            for (engine, names) in slot.engines() {
+                let Some(id) = EngineId::new(engine) else { continue };
+                let at = engines.iter().position(|(had, ..)| *had == id).unwrap_or_else(|| {
+                    engines.push((id, None, Vec::new()));
+                    engines.len() - 1
+                });
+                let (_, current, kept) = &mut engines[at];
+                if of == edition {
+                    *current = slot.choices.get(engine).and_then(|names| Ref::parse(names));
+                }
+                for names in names.filter_map(|names| Ref::parse(names)) {
+                    if current.as_ref() != Some(&names) && !kept.contains(&names) {
+                        kept.push(names);
+                    }
+                }
+            }
+        }
+        Chosen { active: selection.active.as_deref().and_then(EngineId::new), engines }
+    }
+
+    /// Uses `choice` for `game` as `edition`, the one it replaces kept. Saved at once.
+    pub fn choose(&mut self, game: &GameId, edition: Option<&str>, choice: &Choice) {
+        self.edit(game, |selection| {
+            selection.active = Some(choice.offer.engine.as_str().into());
+            selection.slot_mut(edition).take(choice);
+        });
     }
 
     /// Uses `game`'s own trainer again: its engine (`engine`, `None` without one) in use, that engine's choice
     /// forgotten; the other engines' stay.
-    pub fn own(&mut self, game: &GameId, engine: Option<&EngineId>) {
+    pub fn own(&mut self, game: &GameId, edition: Option<&str>, engine: Option<&EngineId>) {
         self.edit(game, |selection| {
+            let slot = selection.slot_mut(edition);
             if let Some(engine) = engine {
-                selection.choices.remove(engine.as_str());
+                slot.choices.remove(engine.as_str());
             }
-            (selection.active, selection.legacy) = (None, None);
+            slot.legacy = None;
+            selection.active = None;
         });
     }
 
@@ -191,56 +197,53 @@ impl Selections {
         self.edit(game, |selection| selection.active = Some(engine.as_str().into()));
     }
 
-    /// Takes `trainer` (`Choice::names`) off `game`'s `engine`: in use, its newest other takes its place.
+    /// Takes `trainer` (`Choice::names`) off `game`'s `engine`, whichever edition has it: where in use, that one's newest
+    /// other takes its place.
     pub fn remove(&mut self, game: &GameId, engine: &EngineId, trainer: &Ref) -> Option<Removed> {
         let (engine, names) = (engine.as_str().to_owned(), trainer.to_string());
-        let mut was = None;
-        self.edit(game, |selection| was = selection.remove(&engine, &names));
-        Some(Removed { game: game.clone(), engine, names, was: was? })
+        let mut was = Vec::new();
+        self.edit(game, |selection| {
+            was = selection.slots_mut().filter_map(|(of, slot)| Some((of.map(str::to_owned), slot.remove(&engine, &names)?))).collect();
+        });
+        (!was.is_empty()).then(|| Removed { game: game.clone(), engine, names, was })
     }
 
     /// Puts a removed choice back where it was.
-    pub fn restore(&mut self, removed: Removed) {
-        let Removed { game, engine, names, was } = removed;
-        self.edit(&game, |selection| match was {
-            Was::Kept(at) => selection.keep(&engine, names, at),
-            Was::InUse => selection.set_current(&engine, names),
+    pub fn restore(&mut self, Removed { game, engine, names, was }: Removed) {
+        self.edit(&game, |selection| {
+            for (edition, was) in was {
+                selection.slot_mut(edition.as_deref()).restore(&engine, names.clone(), was);
+            }
         });
     }
 
     /// Takes `trainer` off every game, pending links too; saved when one held it.
     pub fn purge(&mut self, trainer: &Ref) {
         let names = trainer.to_string();
-        let holds = |selection: &Selection| {
-            selection.legacy.as_ref() == Some(&names)
-                || selection.choices.values().chain(selection.kept.values().flatten()).any(|choice| *choice == names)
-        };
-        if !self.0.games.values().any(holds) {
+        if !self.0.games.values().any(|selection| selection.slots().any(|(_, slot)| slot.holds(&names))) {
             return;
         }
         self.0.edit(|file| {
-            for selection in file.games.values_mut() {
-                let engines: Vec<String> = selection.choices.keys().chain(selection.kept.keys()).cloned().collect();
-                for engine in engines {
-                    selection.remove(&engine, &names);
-                }
-                selection.legacy.take_if(|legacy| *legacy == names);
-            }
-            file.games.retain(|_, selection| *selection != Selection::default());
+            file.games.values_mut().flat_map(Selection::slots_mut).for_each(|(_, slot)| slot.purge(&names));
+            file.games.retain(|_, selection| selection.tidied());
         });
     }
 
     /// An older build's links include games missing from the current scan.
     pub(super) fn resolve(&mut self, catalog: &[model::Game], imports: &[model::Imported]) {
-        let pending: Vec<_> =
-            self.0.games.iter().filter_map(|(game, selection)| Some((game, Ref::parse(selection.legacy.as_deref()?)?))).collect();
-        let listed = super::choice::lookup(catalog, imports, pending.iter().map(|(_, link)| link));
-        let found: Vec<(GameId, Choice)> =
-            pending.into_iter().filter_map(|(game, link)| Some((game.clone(), listed.get(&link)?))).collect();
+        let slots = self.0.games.iter().flat_map(|(game, selection)| selection.slots().map(move |(of, slot)| (game, of, slot)));
+        let pending: Vec<_> = slots.filter_map(|(game, of, slot)| Some((game, of, Ref::parse(slot.legacy.as_deref()?)?))).collect();
+        let listed = super::choice::lookup(catalog, imports, pending.iter().map(|(.., link)| link));
+        let found: Vec<(GameId, Option<String>, Choice)> =
+            pending.into_iter().filter_map(|(game, of, link)| Some((game.clone(), of.map(str::to_owned), listed.get(&link)?))).collect();
         if !found.is_empty() {
             self.0.edit(|file| {
-                for (game, choice) in &found {
-                    file.games.entry(game.clone()).or_default().take(choice);
+                for (game, edition, choice) in &found {
+                    let selection = file.games.entry(game.clone()).or_default();
+                    if selection.edition == *edition {
+                        selection.active = Some(choice.offer.engine.as_str().into());
+                    }
+                    selection.slot_mut(edition.as_deref()).take(choice);
                 }
             });
         }
@@ -266,7 +269,7 @@ impl Selections {
         self.0.edit(|file| {
             let selection = file.games.entry(game.clone()).or_default();
             change(selection);
-            if *selection == Selection::default() {
+            if !selection.tidied() {
                 file.games.remove(game);
             }
         });
@@ -275,8 +278,9 @@ impl Selections {
     /// The choice in use, else the pending link.
     pub(super) fn in_use(&self, game: &GameId) -> Option<Ref> {
         let selection = self.0.games.get(game)?;
-        let active = selection.active.as_ref().and_then(|engine| selection.choices.get(engine));
-        active.or(selection.legacy.as_ref()).and_then(|names| Ref::parse(names))
+        let (_, slot) = selection.slots().find(|(of, _)| *of == selection.edition.as_deref())?;
+        let active = selection.active.as_ref().and_then(|engine| slot.choices.get(engine));
+        active.or(slot.legacy.as_ref()).and_then(|names| Ref::parse(names))
     }
 }
 
@@ -305,23 +309,64 @@ mod tests {
         // A record that shares another's trainer is kept as itself.
         let (borrowed, table) = (choice("wand:2", "wand", Some("wand:5")), choice("tables:a", "cheat-engine", None));
         let mut selections = Selections::load(&paths);
-        selections.choose(&game, &borrowed);
-        selections.choose(&game, &table);
+        selections.choose(&game, None, &borrowed);
+        selections.choose(&game, None, &table);
         assert_eq!(Selections::load(&paths).in_use(&game), Ref::parse("tables:a"), "the last engine's, kept");
-        selections.choose(&game, &borrowed);
+        selections.choose(&game, None, &borrowed);
         assert_eq!(selections.in_use(&game), Ref::parse("wand:5"), "back to the other engine's choice");
-        selections.own(&game, Some(&model::EngineId::new("wand").unwrap()));
+        selections.own(&game, None, Some(&model::EngineId::new("wand").unwrap()));
         assert_eq!(selections.in_use(&game), None, "its own");
         let saved = std::fs::read_to_string(paths.selection()).unwrap();
         assert!(saved.contains("tables:a") && !saved.contains("wand:5"), "the one in use went, the table stayed: {saved}");
 
         // A row whose own has nothing in use takes a moved one's, keeping its other choices.
         let moved = GameId::parse("store:steam:1@c:\\h").unwrap();
-        selections.choose(&moved, &borrowed);
+        selections.choose(&moved, None, &borrowed);
         selections.moved(|key| (key == &moved).then(|| game.clone()));
         assert_eq!(selections.in_use(&game), Ref::parse("wand:5"));
-        selections.choose(&game, &table);
+        selections.choose(&game, None, &table);
         assert_eq!(selections.in_use(&game), Ref::parse("tables:a"), "the table kept");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_game_with_no_edition_picked_is_written_as_before_editions() {
+        let dir = std::env::temp_dir().join(format!("impulse-selection-same-{}", std::process::id()));
+        let paths = Paths::new(dir.clone());
+        let game = GameId::parse("store:steam:1@c:\\g").unwrap();
+        let mut selections = Selections::load(&paths);
+        for table in ["tables:a", "tables:b"] {
+            selections.choose(&game, None, &choice(table, "ce", None));
+        }
+        let saved: String = std::fs::read_to_string(paths.selection()).unwrap().split_whitespace().collect();
+        assert!(saved.contains(r#":{"active":"ce","choices":{"ce":"tables:b"},"kept":{"ce":["tables:a"]}}}"#), "{saved}");
+        assert_eq!(Selections::load(&paths).chosen(&game, None).engines, selections.chosen(&game, None).engines);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn choices_from_before_the_first_edition_stay_its_own_through_an_undo_and_a_move() {
+        let dir = std::env::temp_dir().join(format!("impulse-selection-first-{}", std::process::id()));
+        let paths = Paths::new(dir.clone());
+        let [game, moved] = ["store:steam:1@c:\\g", "store:steam:1@c:\\h"].map(|id| GameId::parse(id).unwrap());
+        let table = choice("tables:a", "ce", None);
+        let mut selections = Selections::load(&paths);
+        let used = |selections: &Selections, game, edition| selections.chosen(game, edition).engines.pop().unwrap().1;
+        selections.choose(&game, None, &table);
+        let removed = selections.remove(&game, &table.offer.engine, table.names()).unwrap();
+        selections.use_edition(&game, "one.exe", "two.exe");
+        selections.restore(removed);
+        assert_eq!(used(&selections, &game, Some("two.exe")), None);
+        assert_eq!(used(&selections, &game, Some("one.exe")).as_ref(), Some(table.names()));
+
+        // The row it moves to has its own by now: each keeps its edition's.
+        let other = choice("tables:b", "ce", None);
+        selections.choose(&moved, None, &other);
+        selections.moved(|key| (key == &game).then(|| moved.clone()));
+        assert_eq!(used(&selections, &moved, None).as_ref(), Some(other.names()));
+        assert_eq!(used(&selections, &moved, Some("one.exe")).as_ref(), Some(table.names()));
+        selections.use_edition(&moved, "one.exe", "two.exe");
+        assert_eq!(used(&selections, &moved, Some("one.exe")).as_ref(), Some(other.names()), "the row's own first");
         let _ = std::fs::remove_dir_all(dir);
     }
 
@@ -354,7 +399,7 @@ mod tests {
     /// Each engine's in use, then its kept ones, as names.
     fn listed(selections: &Selections, game: &GameId) -> Vec<(String, Option<String>, Vec<String>)> {
         let names = |id: &Ref| id.to_string();
-        let chosen = selections.chosen(game).engines.into_iter();
+        let chosen = selections.chosen(game, None).engines.into_iter();
         chosen
             .map(|(engine, current, kept)| (engine.as_str().to_owned(), current.as_ref().map(names), kept.iter().map(names).collect()))
             .collect()
@@ -369,7 +414,7 @@ mod tests {
         let table = |id: &str| choice(id, "ce", None);
         let mut selections = Selections::load(&paths);
         for id in ["tables:a", "tables:b", "tables:c", "tables:a"] {
-            selections.choose(&game, &table(id));
+            selections.choose(&game, None, &table(id));
         }
         let kept =
             |current: &str, kept: &[&str]| vec![("ce".to_owned(), Some(current.to_owned()), kept.iter().map(|k| k.to_string()).collect())];
@@ -388,7 +433,7 @@ mod tests {
         selections.purge(&Ref::parse("tables:c").unwrap());
         assert_eq!(listed(&selections, &game), kept("tables:b", &[]));
         selections.remove(&game, &ce, &Ref::parse("tables:b").unwrap());
-        assert_eq!(selections.chosen(&game).active, Some(ce), "the engine stays in use with none");
+        assert_eq!(selections.chosen(&game, None).active, Some(ce), "the engine stays in use with none");
         assert!(listed(&selections, &game).is_empty());
         let _ = std::fs::remove_dir_all(dir);
     }
@@ -400,7 +445,7 @@ mod tests {
         let (row, moved) = (GameId::parse("store:steam:1@c:\\g").unwrap(), GameId::parse("store:steam:1@d:\\g").unwrap());
         let mut selections = Selections::load(&paths);
         for (game, id) in [(&row, "tables:a"), (&moved, "tables:b"), (&moved, "tables:c"), (&moved, "tables:a")] {
-            selections.choose(game, &choice(id, "ce", None));
+            selections.choose(game, None, &choice(id, "ce", None));
         }
         selections.moved(|key| (key == &moved).then(|| row.clone()));
         let names = |list: &[&str]| list.iter().map(|k| k.to_string()).collect::<Vec<_>>();
@@ -410,19 +455,19 @@ mod tests {
         let (row, moved) = (GameId::parse("store:steam:2@c:\\g").unwrap(), GameId::parse("store:steam:2@d:\\g").unwrap());
         let wand = choice("wand:2", "wand", Some("wand:2"));
         for id in ["tables:a", "tables:b"] {
-            selections.choose(&row, &choice(id, "ce", None));
+            selections.choose(&row, None, &choice(id, "ce", None));
         }
-        selections.choose(&row, &wand);
-        selections.own(&row, Some(&wand.offer.engine));
-        selections.choose(&moved, &choice("tables:a", "ce", None));
+        selections.choose(&row, None, &wand);
+        selections.own(&row, None, Some(&wand.offer.engine));
+        selections.choose(&moved, None, &choice("tables:a", "ce", None));
         selections.moved(|key| (key == &moved).then(|| row.clone()));
         assert_eq!(listed(&selections, &row), [("ce".to_owned(), Some("tables:b".to_owned()), names(&["tables:a"]))]);
-        assert_eq!(selections.chosen(&row).active.map(|engine| engine.as_str().to_owned()).as_deref(), Some("ce"));
+        assert_eq!(selections.chosen(&row, None).active.map(|engine| engine.as_str().to_owned()).as_deref(), Some("ce"));
 
         // Its own trainer again forgets its engine's choice only.
-        selections.choose(&row, &wand);
+        selections.choose(&row, None, &wand);
         selections.activate(&row, &model::EngineId::new("ce").unwrap());
-        selections.own(&row, Some(&model::EngineId::new("wand").unwrap()));
+        selections.own(&row, None, Some(&model::EngineId::new("wand").unwrap()));
         assert_eq!(listed(&selections, &row), [("ce".to_owned(), Some("tables:b".to_owned()), names(&["tables:a"]))]);
         let _ = std::fs::remove_dir_all(dir);
     }

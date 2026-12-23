@@ -221,7 +221,6 @@ library-scanning-body = กำลังอ่านแคตตาล็อก�
 library-empty-tag = [ ไม่มีเกม ]
 library-empty = ไม่พบเกมที่ติดตั้ง
 library-empty-body = Impulse ค้นหาใน Steam, Epic, GOG, Ubisoft, Xbox, Rockstar และ EA เพื่อหาเกมที่มีเทรนเนอร์
-library-source-exe = EXE  { $file }
 library-source-add = เพิ่ม .exe
 library-source-change = เปลี่ยน .exe
 library-source-remove = ลบ .exe
@@ -396,6 +395,7 @@ cheats-save = บันทึก
 # Optional selector: $count
 cheats-saved = บันทึกแล้ว { $saved }
 cheats-save-tip = ม็อดที่เปิดค้างไว้ตอนจบ จะเปิดอีกครั้งในรอบถัดไป
+# cheats-unsaved = The trainer doesn't let Save keep this mod.
 cheats-reset = รีเซ็ต
 cheats-reset-all = รีเซ็ตทั้งหมด
 cheats-clear-saved = ล้างที่บันทึกไว้

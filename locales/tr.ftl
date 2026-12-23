@@ -221,7 +221,6 @@ library-scanning-body = Oyun kataloğu ve başlatıcıların taranıyor.
 library-empty-tag = [ Oyun yok ]
 library-empty = Kurulu oyun bulunamadı
 library-empty-body = Impulse, trainerı olan oyunları Steam, Epic, GOG, Ubisoft, Xbox, Rockstar ve EA'da arar.
-library-source-exe = EXE  { $file }
 library-source-add = .exe ekle
 library-source-change = .exe değiştir
 library-source-remove = .exe kaldır
@@ -411,6 +410,7 @@ cheats-save = Kaydet
 # Optional selector: $count
 cheats-saved = { $saved } kayıtlı
 cheats-save-tip = Oturumu bitirirken açık bıraktığın hileler sonraki oturumda yeniden açılır.
+# cheats-unsaved = The trainer doesn't let Save keep this mod.
 cheats-reset = Sıfırla
 cheats-reset-all = Tümünü sıfırla
 cheats-clear-saved = Kayıtlıları temizle

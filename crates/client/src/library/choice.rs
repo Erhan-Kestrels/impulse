@@ -4,13 +4,13 @@ use std::{collections::HashMap, sync::Arc};
 
 use model::{EngineId, Imported, Offer, Ref};
 
-use super::{Chosen, Game, store_of};
+use super::{Chosen, Game, release_of};
 
 /// The trainer a game uses instead of its own: another record's, or one the user imported.
 #[derive(Clone, PartialEq)]
 pub struct Choice {
     pub offer: Offer,
-    /// What shows of it: the record's store as printed, or the import's name.
+    /// What shows of it: the record's store and edition as printed, or the import's name.
     pub name: Arc<str>,
     /// The catalog record it is from; `None` for an import.
     pub record: Option<Ref>,
@@ -19,7 +19,7 @@ pub struct Choice {
 impl Choice {
     /// `record`'s trainer, when it has one.
     pub fn record(record: &model::Game) -> Option<Self> {
-        Some(Self { offer: record.trainer.clone()?, name: store_of(record).into(), record: Some(record.id.clone()) })
+        Some(Self { offer: record.trainer.clone()?, name: release_of(record).into(), record: Some(record.id.clone()) })
     }
 
     pub fn imported(imported: &Imported) -> Self {

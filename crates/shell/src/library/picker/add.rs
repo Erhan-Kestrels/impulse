@@ -19,7 +19,6 @@ use crate::{
         text::{t, text as said, tf},
     },
 };
-use client::library::GameId;
 
 /// What a trainer row does.
 #[derive(Clone, Debug, PartialEq)]
@@ -63,10 +62,9 @@ impl GamePicker {
     /// Opens a game added from `found`'s executable before; asks which game it is when several match, then its
     /// trainer when there is a choice; else adds it at once. Whatever shows now gives way.
     pub(super) fn offer(&mut self, found: Found, window: &mut Window, cx: &mut Context<Self>) {
-        let added = GameId::exe(&found.exe);
-        if self.library.read(cx).game(&added).is_some() {
+        if let Some(added) = self.library.read(cx).added(&found.exe, &found.games, &found.owners) {
             self.dialog.close(window, cx);
-            return self.library.update(cx, |library, cx| library.open(added, cx));
+            return self.library.update(cx, |library, cx| library.reopen(added, found.exe, None, cx));
         }
         if found.owners.len() > 1 {
             return self.which(found, window, cx);

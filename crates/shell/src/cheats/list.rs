@@ -106,11 +106,11 @@ impl CheatList {
         }
         let tk = tokens(cx);
         let heading = tf(cx, key::CHEATS_NO_TRAINER, &[("game", Arg::Str(&game.name))]);
-        let body = match game.others.first() {
+        let body = match game.others().next() {
             Some(other) => tf(cx, key::CHEATS_OTHER_STORE, &[("store", Arg::Str(&other.store))]),
             None => t(cx, key::CHEATS_NO_TRAINER_BODY),
         };
-        let uses = game.others.iter().enumerate().map(|(at, other)| {
+        let uses = game.others().enumerate().map(|(at, other)| {
             let (id, from) = (game.id.clone(), other.record.clone());
             button(
                 ("use-trainer", at),

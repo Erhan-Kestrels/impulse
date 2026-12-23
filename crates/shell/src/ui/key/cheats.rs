@@ -67,6 +67,7 @@ pub const CHEATS_EXECUTE_DONE: Key = Key("cheats-execute-done");
 pub const CHEATS_SAVE: Key = Key("cheats-save");
 pub const CHEATS_SAVED: Key = Key("cheats-saved");
 pub const CHEATS_SAVE_TIP: Key = Key("cheats-save-tip");
+pub const CHEATS_UNSAVED: Key = Key("cheats-unsaved");
 pub const CHEATS_RESET: Key = Key("cheats-reset");
 pub const CHEATS_RESET_ALL: Key = Key("cheats-reset-all");
 pub const CHEATS_CLEAR_SAVED: Key = Key("cheats-clear-saved");

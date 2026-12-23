@@ -226,7 +226,7 @@ impl CheatList {
                 let trainers = self.trainers.read(cx);
                 let sheet = trainers.sheet(&printed.game).unwrap();
                 let profile = trainers.trainer_profile(&printed.game);
-                let kept = profile.save_mods.then_some(&profile.values);
+                let kept = (profile.save_mods && shown.can_save).then_some(&profile.values);
                 let game = self.reading.as_ref().map(|(readout, ..)| readout.read(cx));
                 let draw = Draw {
                     sheet,

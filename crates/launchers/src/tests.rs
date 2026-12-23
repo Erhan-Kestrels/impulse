@@ -8,6 +8,7 @@ pub(crate) fn game(id: &str, exe: Option<&str>, store_ids: &[&str]) -> Game {
         id: Ref::new(&SourceId::new("t").unwrap(), id),
         title_id: String::new(),
         name: String::new(),
+        edition: None,
         terms: Vec::new(),
         store_ids: store_ids.iter().filter_map(|id| StoreId::parse(id)).collect(),
         exe: exe.map(str::to_owned),
@@ -164,7 +165,7 @@ fn a_package_whose_file_refuses_reading_is_installed_without_a_build() {
     let by_store_id = index_by_store_id(&games);
     let app = found("uwp:Game_8w", base.clone()).unwrap();
     let found = launched(&games, &by_store_id, &[app], &[]);
-    let picked = install(Some(&games[0]), &exe).map(|found| found.matches[0].build);
+    let picked = install(Some(&games[0]), &games, &exe).map(|found| found.matches[0].build);
     icacls(&base, &["/remove:d", "*S-1-1-0"]);
     icacls(&exe, &["/remove:d", "*S-1-1-0"]);
     fs::remove_dir_all(&base).unwrap();

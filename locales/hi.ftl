@@ -221,7 +221,6 @@ library-scanning-body = गेम कैटलॉग और आपके लॉ�
 library-empty-tag = [ कोई गेम नहीं ]
 library-empty = कोई इंस्टॉल किया गया गेम नहीं मिला
 library-empty-body = Impulse उन गेम को Steam, Epic, GOG, Ubisoft, Xbox, Rockstar और EA में ढूँढता है जिनके लिए ट्रेनर मौजूद हैं।
-library-source-exe = EXE  { $file }
 library-source-add = .exe जोड़ें
 library-source-change = .exe बदलें
 library-source-remove = .exe हटाएँ
@@ -411,6 +410,7 @@ cheats-save = सेव करें
 # Optional selector: $count
 cheats-saved = { $saved } सेव
 cheats-save-tip = खेलते समय जो मॉड चालू रहते हैं, वे अगली बार भी चालू मिलेंगे।
+# cheats-unsaved = The trainer doesn't let Save keep this mod.
 cheats-reset = रीसेट करें
 cheats-reset-all = सब रीसेट करें
 cheats-clear-saved = सेव किए साफ़ करें

@@ -236,7 +236,6 @@ library-scanning-body = Звіряємо ігри у ваших лаунчера
 library-empty-tag = [ Немає ігор ]
 library-empty = Встановлених ігор не знайдено
 library-empty-body = Impulse перевіряє, чи є у вас ігри з трейнерами в Steam, Epic, GOG, Ubisoft, Xbox, Rockstar та EA.
-library-source-exe = EXE  { $file }
 library-source-add = Додати .exe
 library-source-change = Змінити .exe
 library-source-remove = Відв'язати .exe
@@ -443,6 +442,7 @@ cheats-save = Зберегти
 # Optional selector: $count
 cheats-saved = Збережено { $saved }
 cheats-save-tip = Моди, які залишаться ввімкненими наприкінці сесії, автоматично ввімкнуться наступного разу.
+# cheats-unsaved = The trainer doesn't let Save keep this mod.
 cheats-reset = Скинути
 cheats-reset-all = Скинути все
 cheats-clear-saved = Очистити збережені

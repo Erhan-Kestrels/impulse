@@ -109,6 +109,14 @@ impl Runs {
             },
         };
         let Some(game) = game else { return };
+        if let Pending::Exe(exe) = &resume.game
+            && !self.library.update(cx, |library, cx| library.started_by(&game, exe, cx))
+        {
+            // Started, it would run the user's executable beside this one.
+            self.resume = None;
+            return self.library.update(cx, |library, cx| library.open(game, cx));
+        }
+        let library = self.library.read(cx);
         let open = library.open_id() == Some(&game);
         let trainer = library.game(&game).and_then(|listed| listed.stamp.trainer.clone());
         resume.opened = Some((game.clone(), trainer));

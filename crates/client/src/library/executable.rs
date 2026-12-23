@@ -2,15 +2,12 @@
 
 use std::{iter, path::Path};
 
-use model::{Install, Origin, normalize_folder};
+use model::{Install, Origin, file_in, normalize_folder};
 
 use super::{GameId, Library};
 
-fn relative<'a>(install: &Install, exe: &'a str) -> Option<&'a str> {
-    iter::once(&install.location)
-        .chain(&install.alternates)
-        .filter_map(|dir| exe.strip_prefix(&normalize_folder(dir))?.strip_prefix('\\'))
-        .min_by_key(|path| path.len())
+pub(super) fn relative<'a>(install: &Install, exe: &'a str) -> Option<&'a str> {
+    iter::once(&install.location).chain(&install.alternates).filter_map(|dir| file_in(dir, exe)).min_by_key(|path| path.len())
 }
 
 pub(super) fn member_file<'a>(install: &Install, exe: &'a str) -> Option<&'a str> {

@@ -221,7 +221,6 @@ library-scanning-body = Membaca katalog game dan launcher Anda.
 library-empty-tag = [ Tidak ada game ]
 library-empty = Tidak ada game terinstal yang ditemukan
 library-empty-body = Impulse mencari game yang memiliki trainer di Steam, Epic, GOG, Ubisoft, Xbox, Rockstar, dan EA.
-library-source-exe = EXE  { $file }
 library-source-add = Tambah .exe
 library-source-change = Ubah .exe
 library-source-remove = Hapus .exe
@@ -396,6 +395,7 @@ cheats-save = Simpan
 # Optional selector: $count
 cheats-saved = { $saved } tersimpan
 cheats-save-tip = Mod yang aktif di sesi ini akan aktif kembali pada sesi berikutnya.
+# cheats-unsaved = The trainer doesn't let Save keep this mod.
 cheats-reset = Reset
 cheats-reset-all = Reset semua
 cheats-clear-saved = Hapus yang tersimpan

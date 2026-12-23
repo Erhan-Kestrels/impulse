@@ -45,6 +45,11 @@ impl GameId {
         Self(format!("{EXE}{}", normalize_folder(path)).into())
     }
 
+    /// The file it is named by, when that is in `folder`.
+    pub(super) fn file_in(&self, folder: &Path) -> Option<&str> {
+        model::file_in(folder, self.0.strip_prefix(EXE)?)
+    }
+
     pub fn record(record: &Ref) -> Self {
         Self(record.to_string().into())
     }

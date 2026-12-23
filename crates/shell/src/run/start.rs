@@ -27,7 +27,7 @@ impl Runs {
         }
         let Ok(copy) = self.admitted(listed, cx) else { return false };
         let Some(offer) = listed.offer() else { return false };
-        let Some((install, matched)) = listed.target() else { return false };
+        let Some(site) = listed.target() else { return false };
         let game = game.clone();
         let (sheet, plan, engine, trainer) = (copy.id, copy.plan.clone(), offer.engine.clone(), copy.trainer.clone());
         let process = self.process().cloned();
@@ -53,8 +53,8 @@ impl Runs {
                 progress.update(&mut progress_cx, |runs, cx| runs.staged(id, stage, cx)).ok();
             };
             let outcome = match process {
-                Some(process) => run::join(process, install, matched, plan, stage).await.map(|live| (None, live)),
-                None => run::start(install, matched, plan, stage).await.map(|(game, live)| (Some(game), live)),
+                Some(process) => run::join(process, site, plan, stage).await.map(|live| (None, live)),
+                None => run::start(site, plan, stage).await.map(|(game, live)| (Some(game), live)),
             };
             runs.update(cx, |runs, cx| runs.attached(id, outcome, cx)).ok();
         });

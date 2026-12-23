@@ -51,10 +51,10 @@ pub(super) struct Pick {
 
 impl Pick {
     /// A shared row may have read the file as a different release.
-    pub(super) fn rebind(&mut self, record: &model::Game) {
+    pub(super) fn rebind(&mut self, record: &model::Game, all: &[model::Game]) {
         if self.record.as_ref() != Some(&record.id) {
             if let Some(Origin::Picked(exe)) = self.found.as_ref().map(|found| &found.install.origin) {
-                self.found = launchers::install(Some(record), exe);
+                self.found = launchers::install(Some(record), all, exe);
             }
             self.record = Some(record.id.clone());
         }
@@ -161,7 +161,7 @@ impl PickedSnapshot {
         let by_id: HashMap<&Ref, &model::Game> = all.iter().map(|game| (&game.id, game)).collect();
         let pick = |(key, exe): (&GameId, &Exe)| {
             let record = exe.record.as_deref().map_or_else(|| key.as_record(), Ref::parse);
-            let found = launchers::install(record.as_ref().and_then(|record| by_id.get(record).copied()), &exe.path);
+            let found = launchers::install(record.as_ref().and_then(|record| by_id.get(record).copied()), all, &exe.path);
             Pick { key: key.clone(), record, found, used: exe.used }
         };
         self.games.iter().map(pick).collect()

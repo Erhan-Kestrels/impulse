@@ -34,6 +34,7 @@ pub(super) struct Draw<'a> {
     pub live: bool,
     pub caps: bool,
     pub first_cap: bool,
+    /// While the Save switch is on.
     pub kept: Option<&'a Values>,
     pub game: Option<&'a Readout>,
     pub view: View,
@@ -205,9 +206,14 @@ impl CheatList {
                     .tipped(),
             );
         }
-        for (id, said, ink) in [("note", &row.tip, note), ("reason", &row.unsupported, tk.color.warning.ink)] {
+        let unsaved = (draw.kept.is_some() && sheet.unsaved(index)).then(|| t(cx, key::CHEATS_UNSAVED));
+        for (id, said, glyph, ink) in [
+            ("note", &row.tip, Icon::Info, note),
+            ("reason", &row.unsupported, Icon::Info, tk.color.warning.ink),
+            ("unsaved", &unsaved, Icon::SaveOff, tk.color.text_3),
+        ] {
             if let Some(said) = said {
-                line = line.child(div().id((id, index)).flex_none().child(icon(Icon::Info.path(), 13., ink)).tip(tip(said.clone())));
+                line = line.child(div().id((id, index)).flex_none().child(icon(glyph.path(), 13., ink)).tip(tip(said.clone())));
             }
         }
         if let Some(trail) = &draw.trail

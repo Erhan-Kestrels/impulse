@@ -31,7 +31,7 @@ pub use map::{
 };
 pub use overlay::{Canvas, CanvasEvent, Cursor, Layers, Overlays, Rect, Texture};
 pub use plugin::{Approval, Installed, Setting, SettingKind, Value};
-pub use process::{Pick, Process, Rival, Rule, Target, normalize_folder};
+pub use process::{Pick, Process, Rival, Rule, Target, file_in, normalize_folder};
 pub use run::{Attach, Event, Live, Runner, Session};
 pub use source::{
     Account, AccountMaps, Accounts, Caches, Clear, Code, Downloads, Draft, Elsewhere, Files, Folder, Folders, Form, Games, ImportKind,

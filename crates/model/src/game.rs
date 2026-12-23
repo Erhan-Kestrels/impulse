@@ -9,6 +9,8 @@ pub struct Game {
     /// Shared by one title's store releases.
     pub title_id: String,
     pub name: String,
+    /// What tells it from the title's others in its store, as the source words it: a collection's game, a renderer.
+    pub edition: Option<String>,
     /// The title's other names, for a search.
     pub terms: Vec<String>,
     pub store_ids: Vec<StoreId>,

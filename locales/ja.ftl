@@ -208,7 +208,6 @@ library-scanning-body = ゲームカタログとランチャーの情報を読�
 library-empty-tag = [ ゲームなし ]
 library-empty = インストール済みのゲームが見つかりませんでした
 library-empty-body = ImpulseはSteam、Epic、GOG、Ubisoft、Xbox、Rockstar、EAから、対応するトレーナーがあるゲームを探します。
-library-source-exe = EXE  { $file }
 library-source-add = .EXEを追加
 library-source-change = .EXEを変更
 library-source-remove = .EXEの登録解除
@@ -383,6 +382,7 @@ cheats-save = 保存
 # Optional selector: $count
 cheats-saved = 保存済み { $saved }
 cheats-save-tip = ゲームの終了時に有効だったチート項目を、次回起動時に再び有効にします。
+# cheats-unsaved = The trainer doesn't let Save keep this mod.
 cheats-reset = リセット
 cheats-reset-all = すべてリセット
 cheats-clear-saved = 保存分をクリア

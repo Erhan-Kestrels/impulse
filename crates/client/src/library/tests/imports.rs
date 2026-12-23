@@ -1,6 +1,6 @@
 use super::*;
 
-fn table(id: &str, name: &str) -> Imported {
+pub(super) fn table(id: &str, name: &str) -> Imported {
     let offer = Offer {
         id: Ref::parse(id).unwrap(),
         engine: EngineId::new("local").unwrap(),
@@ -39,11 +39,11 @@ fn groups_match_single_queries_even_with_repeated_kept_choices_and_disabled_engi
     let imports = [table("local:a", "shared"), table("local:b", "current"), table("local:c", "unused")];
     let [a, b, c] = imports.each_ref().map(|i| &i.offer.id);
     let first = library.games()[0].id.clone();
-    let chosen = |id: &GameId| Chosen {
+    let chosen = |game: &Game| Chosen {
         active: None,
         engines: vec![
             (engine(), Ref::parse("wand:5"), vec![]),
-            (imports[0].offer.engine.clone(), Some(if *id == first { a } else { b }.clone()), vec![a.clone(), a.clone()]),
+            (imports[0].offer.engine.clone(), Some(if game.id == first { a } else { b }.clone()), vec![a.clone(), a.clone()]),
         ],
     };
     library.relink(chosen, &imports, &[engine()]);
