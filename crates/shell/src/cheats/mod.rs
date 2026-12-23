@@ -237,6 +237,7 @@ impl CheatList {
             let redraw = cx.observe(&readout, |_, _, cx| cx.notify());
             (readout, lease, redraw)
         });
+        cx.notify();
     }
 
     fn selected(&self, cx: &App) -> Option<GameId> {

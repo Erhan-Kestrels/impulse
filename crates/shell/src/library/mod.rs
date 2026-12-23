@@ -403,8 +403,8 @@ impl Library {
 
     /// The catalog and the games `exe` may belong to; no catalog, none.
     pub fn find(&self, exe: PathBuf, cx: &mut Context<Self>) -> Task<Found> {
-        // The list's own copy: a second one is megabytes. A list made before there was a catalog has none.
-        let listed = self.list.as_ref().map(|list| list.catalog.clone()).filter(|games| !games.is_empty());
+        // The list's own copy: a second one is megabytes. None before there is a catalog, or once its source went.
+        let listed = self.scanned().map(|list| list.catalog.clone()).filter(|games| !games.is_empty());
         let registry = self.registry.clone();
         cx.spawn(async move |_, _| {
             let games = match listed {
