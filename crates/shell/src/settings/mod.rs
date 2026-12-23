@@ -24,8 +24,8 @@ use gpui_kit::{App, Context, Entity, Task};
 use i18n::Language;
 use serde::{Deserialize, Serialize};
 use sound::Cue;
-use tweak_theme::{Motion, Patch};
-use tweak_ui::{Words, set_words};
+use tweak_theme::Patch;
+use tweak_ui::{Words, motion::set_glide, set_words};
 
 use client::{
     Registry,
@@ -252,7 +252,6 @@ impl Settings {
         settings.take_older_acceptance();
         settings.commit(cx);
         settings.apply_smooth(cx);
-        cx.observe_global::<Drawn>(|settings, cx| settings.apply_smooth(cx)).detach();
         // Closing the last window can release Settings before the app quits. Tray quit skips drops.
         cx.on_release(|settings, _| settings.prefs.flush()).detach();
         cx.on_app_quit(|settings, _| {
@@ -358,14 +357,8 @@ impl Settings {
         });
     }
 
-    /// The glide in force: none unless motion is full, the preference kept.
     fn apply_smooth(&self, cx: &mut App) {
-        let glide = if tweak_ui::tokens(cx).motion == Motion::Full {
-            Duration::from_millis(u64::from(self.prefs.smooth_scroll()) * 2)
-        } else {
-            Duration::ZERO
-        };
-        cx.set_smooth_wheel(glide);
+        set_glide(Duration::from_millis(u64::from(self.prefs.smooth_scroll()) * 2), cx);
     }
 
     /// The one UI-thread commit for language, overrides and source catalogs.
