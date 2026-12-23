@@ -11,6 +11,12 @@ The newest entry must match the version in `Cargo.toml`. A `-pre` build reads th
 - If WebView2 crashes, requests to Wand fail at once instead of hanging for minutes.
 - Unset All Hotkeys also shows when only value keys are bound.
 - Where several pins on a map share one entry, Track goes to the pin you picked.
+- A library of 10,000 games opens on the phone. It was too large to send.
+- The minimap in the open overlay follows you.
+
+### Performance
+
+- Impulse rests while idle and draws nothing while minimized or behind the game.
 
 ## [0.14.0] - 2026-12-22
 

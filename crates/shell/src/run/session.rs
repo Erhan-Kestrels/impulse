@@ -22,7 +22,7 @@ pub(super) struct Playing {
 
 pub(super) struct TrainerSession {
     pub run: Run,
-    pub writes: UnboundedSender<cheats::Write>,
+    pub writes: UnboundedSender<cheats::Job>,
     pub refused: HashMap<usize, Failure>,
     pub readout: Option<Entity<Readout>>,
     _writer: Task<()>,
@@ -68,7 +68,7 @@ impl Runs {
             return self.failed(id, Failure::new(FailureKind::GameExited), cx);
         }
         if let Some(session) = session {
-            let clock = cx.new(|cx| Clock::new(session.since, cx));
+            let clock = cx.new(|_| Clock::new(session.since));
             self.playing = Some(Playing { id: game.clone(), session, clock, map: id });
             self.trainers.update(cx, |trainers, cx| trainers.game_opened(&game, cx));
         }

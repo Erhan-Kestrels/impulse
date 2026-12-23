@@ -32,6 +32,7 @@ The GPUI UI: one entity per slice owns its state and emits events, views draw it
 
 ## Traps
 - `Page` and its `Pane` are drawn cached: an entity they read must be observed; a changed global reaches them only through `cx.refresh_windows()`.
+- A row of the cheat list stays as drawn (`Row::memo`): what it shows notifies `CheatList` or an entity the row reads, or is part of `drawn` (`cheats/shown.rs`).
 - A view's notify redraws every view above it; a child not drawn `cached` is made again with its parent; a cached view's box is the style given to `cached` alone.
 - For a list with its own viewport, use `uniform_list` for equal heights or `v_virtual_list` for known mixed heights. A range callback may run just for measurement. Never assume a fixed height for wrapping text or editors.
 - Inside a scrolling page, use `rows().uniform` for fixed-height rows or `ListBox::windowed` with cached offsets for options of known heights. The page owns scrolling and keyboard reveal. `window.use_keyed_state` drops a projection on unmount; key it by data revision.
@@ -53,6 +54,6 @@ The GPUI UI: one entity per slice owns its state and emits events, views draw it
 - A hidden game leaves the list, the phone's list and Recent, starred or not, but never a typed search: that is the way back to it.
 - Every header control calls `occlude()`: GPUI picks the window control area by the first hitbox.
 - Quit drops the tray icon first (quitting skips drops), stops all trainers in parallel and waits for every cleanup or one 5 s deadline.
-- Game reports drive the display and relative inputs, never Reset, collections or Save Mods. A queued request wins until answered. The HUD and phone share the page's reads; neither starts polling.
+- Game reports drive the display and relative inputs, never Reset, collections or Save Mods. A queued request wins until answered. The page with its HUD and a connected phone share one read a second, none while neither shows. A relative press then reads first, in the writes' order; a step whose value cannot be read is dropped, because a guess would put a wrong one in the game.
 - Seasonal looks are separate patches by preset, never edits to the user's own. The calendar runs once at startup; only the default appearance changes automatically. A choice holds for one occurrence, keyed by its start year. Effects and title art follow the resolved look, not the calendar.
 - Value keys set one value or switch between two explicit values, never hold: a held value would owe a release across rebinds and could be saved as the next run's start.

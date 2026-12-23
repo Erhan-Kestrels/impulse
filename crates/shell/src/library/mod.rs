@@ -403,12 +403,17 @@ impl Library {
 
     /// The catalog and the games `exe` may belong to; no catalog, none.
     pub fn find(&self, exe: PathBuf, cx: &mut Context<Self>) -> Task<Found> {
+        // The list's own copy: a second one is megabytes. None before there is a catalog, or once its source went.
+        let listed = self.scanned().map(|list| list.catalog.clone()).filter(|games| !games.is_empty());
         let registry = self.registry.clone();
         cx.spawn(async move |_, _| {
-            let games = catalog(registry.as_ref()).await.unwrap_or_default();
+            let games = match listed {
+                Some(games) => games,
+                None => Arc::new(catalog(registry.as_ref()).await.unwrap_or_default()),
+            };
             unblock(move || {
                 let (owners, named) = (sources::owners(&games, &exe), sources::own_name(&exe));
-                Found { exe, games: Arc::new(games), owners, named }
+                Found { exe, games, owners, named }
             })
             .await
         })

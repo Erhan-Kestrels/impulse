@@ -134,10 +134,14 @@ pub struct Stage {
     follow: bool,
     // The player as drawn, easing toward the board's fixes.
     player: Option<Walk>,
+    // The fix it eases toward.
+    goal: Option<Walk>,
     // A minimap: it only follows the player at the live map's zoom, which the wheel changes.
     live: Option<Entity<LiveMap>>,
     focus: FocusHandle,
     _chip: Task<()>,
+    // To the walk's next frame, when it is some way off.
+    _step: Task<()>,
 }
 
 impl Stage {
@@ -198,9 +202,11 @@ impl Stage {
             spot_focus: cx.focus_handle(),
             follow: false,
             player: None,
+            goal: None,
             live,
             focus: cx.focus_handle(),
             _chip: Task::ready(()),
+            _step: Task::ready(()),
         }
     }
 
