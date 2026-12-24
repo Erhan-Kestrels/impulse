@@ -254,7 +254,7 @@ impl Hud {
 
     fn switched(&mut self, over: bool, window: &mut Window, cx: &mut Context<Self>) {
         self.over = over;
-        self.map.update(cx, |map, cx| map.set_docked(over, cx));
+        self.map.update(cx, |map, cx| map.set_docked(over, window, cx));
         self.tell_mods(cx);
         self.let_go(window, cx);
         if !over {

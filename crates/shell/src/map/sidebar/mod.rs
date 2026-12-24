@@ -186,8 +186,12 @@ impl Sidebar {
         self.results = None;
     }
 
-    pub fn hide(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn close_popover(&self, window: &mut Window, cx: &mut App) {
         self.views.update(cx, |views, cx| views.close_popover(window, cx));
+    }
+
+    pub fn hide(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.close_popover(window, cx);
         self.invalidate();
         self.stale.extend(self.images.clear());
         for image in self.stale.drain(..) {

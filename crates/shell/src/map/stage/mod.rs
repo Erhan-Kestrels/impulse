@@ -284,12 +284,17 @@ impl Stage {
         self.camera.map(|camera| KeptCamera { x: camera.center.x, y: camera.center.y, span: camera.span, angle: angle(&camera) })
     }
 
+    pub fn close(&mut self, cx: &mut Context<Self>) {
+        (self.drag, self.menu) = (None, Menu::Closed);
+        cx.notify();
+    }
+
     /// Lets go of what only an open map needs.
     pub fn hide(&mut self, window: &mut Window) {
         self.shown.target = None;
         self.shown.hovered_region = None;
         self.shown.snapshot = None;
-        (self.drag, self.menu, self.shown.markers, self.player) = (None, Menu::Closed, None, None);
+        (self.shown.markers, self.player) = (None, None);
         self.drop_tiles();
         self.stale.extend(self.images.clear());
         for image in self.stale.drain(..) {

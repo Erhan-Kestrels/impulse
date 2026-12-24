@@ -27,7 +27,8 @@ mod words;
 
 use client::{map::state::Imported, media::Media, storage::Paths};
 use gpui_kit::{
-    AnyView, App, Context, Entity, EventEmitter, FocusHandle, IntoElement, Render, StyleRefinement, Window, WindowVisibility,
+    AnyView, App, Bounds, Context, Entity, EventEmitter, FocusHandle, IntoElement, Pixels, Render, StyleRefinement, Window,
+    WindowVisibility,
     component::{h_flex, v_flex},
     div,
     prelude::*,
@@ -104,6 +105,8 @@ pub struct MapView {
     more: Entity<More>,
     linker: Entity<TitlePicker>,
     sidebar_open: bool,
+    // What was pressed to open it.
+    from: Option<Bounds<Pixels>>,
     // In a dock, whose frame closes it.
     docked: bool,
     // The window can be seen: not minimized, hidden or cloaked.
@@ -146,8 +149,12 @@ impl MapView {
             cx.notify();
         })
         .detach();
-        cx.observe_window_visibility(window, |view, visibility, _, cx| {
+        cx.observe_window_visibility(window, |view, visibility, window, cx| {
             view.visible = visibility == WindowVisibility::Visible;
+            if !view.visible {
+                // No frame ends its way back.
+                view.release(window, cx);
+            }
             view.tell_seen(cx);
         })
         .detach();
@@ -197,6 +204,7 @@ impl MapView {
             more,
             linker,
             sidebar_open: !MapScreen::get(cx).sidebar_hidden,
+            from: None,
             docked: false,
             visible: true,
             up: None,
@@ -250,8 +258,12 @@ impl MapView {
         &self.linker
     }
 
-    pub fn set_docked(&mut self, docked: bool, cx: &mut Context<Self>) {
+    pub fn set_docked(&mut self, docked: bool, window: &mut Window, cx: &mut Context<Self>) {
         self.docked = docked;
+        if docked {
+            // The modal is drawn no more, wherever it was on its way back.
+            self.release(window, cx);
+        }
         self.more.update(cx, |more, cx| more.set_docked(docked, cx));
         self.stage.update(cx, |stage, cx| stage.set_docked(docked, cx));
         self.tell_seen(cx);
@@ -277,6 +289,7 @@ impl MapView {
         if !self.maps.read(cx).is_open(cx) {
             self.sidebar_open = !MapScreen::get(cx).sidebar_hidden;
         }
+        self.from = window.clicked_on();
         self.stage.update(cx, |stage, cx| stage.take_focus(window, cx));
         self.maps.update(cx, |maps, cx| maps.open(cx));
         self.tell_up(cx);
@@ -290,16 +303,33 @@ impl MapView {
         });
     }
 
-    /// Lets go of what only an open map needs.
+    pub fn opened_from(&self) -> Option<Bounds<Pixels>> {
+        self.from
+    }
+
+    /// Closes it. The modal still draws it on its way back, then has it `release`.
     pub fn hide(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if !self.maps.read(cx).is_open(cx) {
             return;
         }
         self.up = None;
         // First: what the card's fields hold goes to the map while it still shows.
-        self.card.update(cx, |card, cx| card.hide(window, cx));
+        self.card.update(cx, |card, cx| card.close(window, cx));
+        self.stage.update(cx, |stage, cx| stage.close(cx));
         self.maps.update(cx, |maps, cx| maps.close(cx));
         self.download.update(cx, |download, cx| download.clear(window, cx));
+        self.sidebar.update(cx, |sidebar, cx| sidebar.close_popover(window, cx));
+        if self.docked || !self.visible {
+            self.release(window, cx);
+        }
+    }
+
+    /// Lets go of what only a map on show needs.
+    pub fn release(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.maps.read(cx).is_open(cx) {
+            return;
+        }
+        self.card.update(cx, |card, cx| card.release(window, cx));
         self.stage.update(cx, |stage, _| stage.hide(window));
         self.sidebar.update(cx, |sidebar, cx| sidebar.hide(window, cx));
     }

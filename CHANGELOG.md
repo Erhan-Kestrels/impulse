@@ -9,7 +9,7 @@ The newest entry must match the version in `Cargo.toml`. A `-pre` build reads th
 
 - Mass Effect Legendary Edition and other collections in one install list each game's .exe in ⋯. Each remembers its own trainer and Cheat Engine table.
 - With Save on, a mark shows which mods the trainer doesn't let Save keep.
-- Menus and windows flow out of the button you press, and back into it.
+- Menus, windows and the map flow out of what you press, and back into it.
 - The mark on tabs, switches and options glides to your pick.
 - Settings pages, trainers and tables, and games slide into one another.
 

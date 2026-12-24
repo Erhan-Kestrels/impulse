@@ -5,10 +5,10 @@
 use std::{path::PathBuf, sync::Arc};
 
 use client::{Registry, storage::Paths};
-use gpui_kit::{App, Context, Entity, FocusHandle, IntoElement, Render, StyleRefinement, Window, deferred, div, prelude::*, px};
+use gpui_kit::{App, Context, Entity, FocusHandle, IntoElement, Render, StyleRefinement, Window, div, prelude::*, px};
 use tweak_ui::{
     Stage, Text, effects, tokens,
-    widgets::{Dialogs, TipLayer, ToastLook, Toasts, dim, navigable, pop, root_context, styled},
+    widgets::{Dialogs, TipLayer, ToastLook, Toasts, modal, navigable, root_context, styled},
 };
 
 use crate::{
@@ -18,12 +18,10 @@ use crate::{
     overlay::Layer,
     page::{Page, Provided},
     placement::{self, Keeper},
-    ui::redraw_on,
+    ui::{key, redraw_on, text::t},
 };
 
 const MAP_INSET: f32 = 40.;
-/// Under the kit's dialogs (8 to 10) and over the page: LINK A MAP, or a notice that comes up, opens over the map.
-const MAP_LAYER: usize = 7;
 
 pub struct Root {
     page: Entity<Page>,
@@ -74,19 +72,14 @@ impl Root {
 
     /// The map over the dimmed page; a click beside it closes it.
     fn modal(&self, cx: &App) -> impl IntoElement {
-        let map = self.map.clone();
-        div()
-            .id("map-backdrop")
-            .occlude()
-            .absolute()
-            .top_0()
-            .left_0()
-            .size_full()
-            .bg(dim(cx))
-            .p(px(MAP_INSET))
-            .on_click(move |_, _, cx| map.update(cx, |_, cx| cx.emit(MapEvent::Close)))
-            // Square: a mask cuts the map's tiles only to a rectangle.
-            .child(pop(cx).rounded_none().id("map-modal").size_full().overflow_hidden().occlude().child(self.map.clone()))
+        let (closes, gone) = (self.map.clone(), self.map.clone());
+        modal("map", t(cx, key::MAP_TITLE), self.page.read(cx).map_modal(cx), self.map.clone())
+            // A mask cuts the map's tiles only to a rectangle.
+            .square()
+            .inset(px(MAP_INSET))
+            .out_of(self.map.read(cx).opened_from())
+            .on_close(move |_, cx| closes.update(cx, |_, cx| cx.emit(MapEvent::Close)))
+            .on_gone(move |window, cx| gone.update(cx, |map, cx| map.release(window, cx)))
     }
 }
 
@@ -94,7 +87,7 @@ impl Render for Root {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         effects::hold(self.page.read(cx).stands_still(cx), window, cx);
         let t = tokens(cx);
-        let modal = self.page.read(cx).map_modal(cx);
+        let over = self.layer.read(cx).is_over();
         let full = || StyleRefinement::default().absolute().top_0().left_0().size_full();
         navigable(styled(div(), Text::Body, t))
             .track_focus(&self.focus)
@@ -103,11 +96,11 @@ impl Render for Root {
             .size_full()
             .font(t.ui_font())
             .text_color(t.color.text_1)
-            .when(!self.layer.read(cx).is_over(), |root| root.child(self.stage.clone().cached(full())))
+            .when(!over, |root| root.child(self.stage.clone().cached(full())))
             .child(div().absolute().size_full().child(self.page.clone().cached(StyleRefinement::default().size_full())))
             .child(self.drops.clone())
             .child(self.dialogs.clone())
-            .when(modal, |root| root.child(deferred(self.modal(cx)).with_priority(MAP_LAYER)))
+            .when(!over, |root| root.child(self.modal(cx)))
             .child(self.toasts.clone())
             .child(self.tips.clone())
             .child(Help::layer(&self.help, cx))

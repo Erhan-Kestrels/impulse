@@ -190,11 +190,16 @@ impl Card {
         })
     }
 
-    pub fn hide(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    /// What its fields hold goes to the map.
+    pub fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.form.dismiss(window, cx);
         self.place_mark(window, cx);
         self.close_lightbox(window, cx);
-        (self.clip, self.confirm) = (None, None);
+        self.confirm = None;
+    }
+
+    pub fn release(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.clip = None;
         self.stale.extend(self.images.clear());
         self.follow_kept(None, window, cx);
         for image in self.stale.drain(..) {
