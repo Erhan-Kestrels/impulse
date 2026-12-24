@@ -4,14 +4,15 @@
 
 use gpui_kit::{
     App, Context, Div, Entity, EventEmitter, IntoElement, Render, SharedString, Stateful, Window,
-    component::{h_flex, scroll::ScrollableElement, v_flex},
+    component::{h_flex, v_flex},
+    div,
     prelude::*,
     px,
 };
 use i18n::Arg;
 use tweak_ui::{
     Role, Text, tokens,
-    widgets::{DialogHandle, Press, Size, Variant, button, dialog, markdown, text},
+    widgets::{DialogHandle, Press, Size, Variant, button, dialog, markdown, scroll_area, text},
 };
 
 use super::SignedOut;
@@ -154,17 +155,7 @@ impl Render for UpdateNotice {
             .when_some(route, |body, route| {
                 body.child(text(Text::Meta, route, cx).text_color(tk.color.accent.ink).px(tk.u(5.)).pt(tk.u(3.5)))
             })
-            .child(
-                v_flex()
-                    .id("update-notes")
-                    .flex_1()
-                    .min_h_0()
-                    .max_h(px(420.))
-                    .px(tk.u(5.))
-                    .py(tk.u(3.5))
-                    .overflow_y_scrollbar()
-                    .child(notes),
-            )
+            .child(scroll_area("update-notes").flex_1().max_h(px(420.)).child(div().px(tk.u(5.)).py(tk.u(3.5)).child(notes)))
             .when(busy, |body| {
                 body.child(text(Text::Meta, t(cx, key::UPDATE_BUSY), cx).text_color(tk.color.warning.ink).px(tk.u(5.)).pb(tk.u(2.5)))
             })

@@ -9,7 +9,7 @@ use gpui_kit::{
     App, Bounds, ClipboardItem, Context, Entity, IntoElement, Render, SharedString, Task, Window,
     base::Align,
     black, canvas,
-    component::{h_flex, scroll::ScrollableElement, v_flex},
+    component::{h_flex, v_flex},
     div, fill, point,
     prelude::*,
     px, size, white,
@@ -20,7 +20,7 @@ use tweak_ui::{
     Role, Text, tokens,
     widgets::{
         DialogHandle, Dropdown, MenuEvent, Press, Size, Variant, WithTip, button, callout, hint, icon, icon_button, name, pressable,
-        switch, text,
+        scroll_area, switch, text,
     },
 };
 
@@ -244,7 +244,7 @@ impl Render for RemoteView {
             .children(devices)
             .when(remote.devices().is_empty(), |body| body.child(note(key::REMOTE_NO_DEVICES, tk.color.text_3, 2.5)))
             .child(note(key::REMOTE_TRUST, tk.color.warning.ink, 3.5));
-        div().id("remote-page").overflow_y_scrollbar().child(body)
+        scroll_area("remote-page").child(body)
     }
 }
 

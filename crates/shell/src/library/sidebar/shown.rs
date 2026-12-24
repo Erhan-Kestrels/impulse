@@ -9,7 +9,7 @@ use gpui_kit::{
     prelude::*,
     px, size,
 };
-use tweak_ui::tokens;
+use tweak_ui::{tokens, widgets::scroll_area};
 
 use super::{
     CELL, HIDDEN, Shape, Sidebar,
@@ -127,21 +127,20 @@ impl Sidebar {
         if self.shown.layout != layout {
             self.shown.measure(layout);
         }
+        if self.shown.matches == 0 {
+            let none = (total > 0).then(|| self.no_matches(rail, self.shown.trainer_filtered, cx));
+            return scroll_area("games")
+                .flex_1()
+                .when(!rail, |area| area.on_mouse_down(MouseButton::Right, Self::on_right_off(cx)))
+                .child(v_flex().pt(layout.top).pb(tk.u(3.)).when(rail, |area| area.items_center()).children(none))
+                .into_any_element();
+        }
         let area = v_flex()
             .id("games")
             .relative()
             .flex_1()
             .min_h_0()
             .when(!rail, |area| area.on_mouse_down(MouseButton::Right, Self::on_right_off(cx)));
-        if self.shown.matches == 0 {
-            return area
-                .pt(layout.top)
-                .pb(tk.u(3.))
-                .when(rail, |area| area.items_center())
-                .when(total > 0, |area| area.child(self.no_matches(rail, self.shown.trainer_filtered, cx)))
-                .overflow_y_scrollbar()
-                .into_any_element();
-        }
         let list = v_virtual_list(cx.entity(), "game-rows", self.shown.sizes.clone(), move |view, range, window, cx| {
             let mut rows: Vec<_> = view.shown.items[range].iter().map(|&item| view.item(item, layout, window, cx)).collect();
             // Only mounted controls are tab stops. Reveal one more row on either side of a keyboard focus request.
