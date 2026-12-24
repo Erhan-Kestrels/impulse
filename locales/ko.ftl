@@ -366,7 +366,7 @@ cheats-no-visible-match = 표시된 카테고리에 일치하는 모드가 없�
 cheats-no-match = 필터와 일치하는 모드가 없습니다
 cheats-no-pinned = 일치하는 고정 모드가 없습니다
 cheats-no-active = 일치하는 활성 모드가 없습니다
-# cheats-no-saved = No saved mods match
+cheats-no-saved = 일치하는 저장된 모드가 없습니다
 cheats-updated = 게임 업데이트됨
 cheats-updated-body = 현재 게임 빌드가 트레이너 지원 버전보다 최신입니다. 트레이너가 업데이트될 때까지 일부 모드가 작동하지 않을 수 있습니다.
 cheats-retired = 지원 중단된 트레이너
@@ -396,8 +396,8 @@ cheats-save = 저장
 # Optional selector: $count
 cheats-saved = { $saved }개 저장됨
 cheats-save-tip = 실행 중에 켜 둔 모드가 다음 실행 시에도 자동으로 켜집니다.
-# cheats-unsaved = The trainer doesn't let Save keep this mod.
-# cheats-unsave = Remove from saved
+cheats-unsaved = 이 트레이너에서는 저장 기능으로 이 모드를 유지할 수 없습니다.
+cheats-unsave = 저장 항목에서 제거
 cheats-reset = 초기화
 cheats-reset-all = 모두 초기화
 cheats-clear-saved = 저장 항목 지우기
@@ -411,42 +411,39 @@ cheats-menu-reset-filters = 모든 카테고리 표시
 cheats-reset-hotkeys-ask = { $name }에서 직접 지정한 모든 키가 트레이너 기본값으로 돌아갑니다.
 cheats-menu-unset-hotkeys = 모든 단축키 해제
 cheats-unset-hotkeys-ask = 트레이너 기본 키를 포함해 { $name }의 모든 단축키가 해제됩니다.
-# cheats-collection-empty = Empty: right-click a mod to add it, or press Edit
+cheats-collection-empty = 비어 있음: 모드를 오른쪽 클릭해 추가하거나 편집을 누르세요
 cheats-edit = 편집
 cheats-delete = 삭제
 cheats-name-field = 이름
 cheats-cancel = 취소
 cheats-name = 이름
 cheats-icon = 아이콘
-# cheats-color = Color
-# cheats-look = Color and icon
-# cheats-create = Create
-# cheats-collect-live = { $count ->
-#     [one] Add the mod that is on
-#    *[other] Add the { $count } mods that are on
-# }
-# cheats-collection-with = { $count ->
-#     [one] With { $count } mod
-#    *[other] With { $count } mods
-# }
-# cheats-edited = { $count ->
-#     [one] { $count } mod · game unchanged
-#    *[other] { $count } mods · game unchanged
-# }
-# cheats-take = Take from the game
-# cheats-take-tip = The mods that are on now, with their values
-# cheats-done = Done
-# cheats-only-shown = only shown
-# cheats-activate = Activate
-# cheats-turn-off = Turn off
-# cheats-start-first = Start the game first
-# cheats-delete-collection = Delete collection
-# cheats-delete-collection-ask = Delete { $name }? Its mods stay as they are.
-# cheats-collections = Collections
-# cheats-several = { $name } ({ $count })
-# cheats-leave = Remove from { $name }
+cheats-color = 색상
+cheats-look = 색상 및 아이콘
+cheats-create = 만들기
+cheats-collect-live = { $count ->
+   *[other] 현재 켜진 모드 { $count }개 추가
+}
+cheats-collection-with = { $count ->
+   *[other] 모드 { $count }개 포함
+}
+cheats-edited = { $count ->
+   *[other] 모드 { $count }개 · 게임 변경 없음
+}
+cheats-take = 게임에서 가져오기
+cheats-take-tip = 현재 켜진 모드와 값
+cheats-done = 완료
+cheats-only-shown = 표시만 됨
+cheats-activate = 켜기
+cheats-turn-off = 끄기
+cheats-start-first = 먼저 게임을 시작하세요
+cheats-delete-collection = 컬렉션 삭제
+cheats-delete-collection-ask = { $name } 컬렉션을 삭제할까요? 속한 모드는 그대로 유지됩니다.
+cheats-collections = 컬렉션
+cheats-several = { $name } ({ $count })
+cheats-leave = { $name }에서 제거
 cheats-new-collection = 새 컬렉션
-# cheats-new-collection-of = New collection…
+cheats-new-collection-of = 새 컬렉션…
 cheats-pin = 고정
 cheats-unpin = 고정 해제
 cheats-waits = 먼저 { $name } 항목을 켜세요
@@ -758,7 +755,7 @@ map-keys-game = 게임 창이 활성일 때
 map-pin-off = 서 있는 위치에 핀을 찍으려면 게임을 시작하세요
 map-follow-off = 따라가려면 게임을 시작하세요
 map-teleport-off = 텔레포트하려면 게임을 시작하세요
-# map-teleport-no-height = The trainer has not told your height
+map-teleport-no-height = 트레이너가 아직 플레이어 높이 정보를 보내지 않았습니다
 map-this-spot = 이 지점
 map-pin-name-new = 내 핀 { $number }
 map-teleported = 텔레포트됨
@@ -1323,7 +1320,6 @@ plugins-alpha-hint = 실험적 기능: 업데이트 후 플러그인이 작동�
 update-title = 업데이트
 update-state-idle = 버전 { $version }
 update-state-current = 최신 버전({ $version })을 사용 중입니다
-update-state-skipped = 버전 { $version } 건너뜀: 지금 확인을 누르면 다시 표시됩니다
 update-state-checking = 업데이트 확인 중...
 update-state-available = 버전 { $version } 사용 가능
 update-state-available-unreached = 새 버전({ $version })을 사용할 수 있지만 릴리스 피드에 연결하지 못했습니다
@@ -1343,14 +1339,14 @@ update-title-available = 업데이트 가능
 update-title-new = { $version }의 새로운 기능
 update-from-to = { $current }에서 { $latest } 버전으로
 update-later = 나중에
-update-skip = 이 버전 건너뛰기
 update-restart = 지금 다시 시작
 update-close = 닫기
 update-busy = 트레이너가 실행 중입니다: Impulse를 종료하면 업데이트가 설치됩니다
 update-no-notes = 릴리스 노트 없음
 update-chip-available = 업데이트 { $version }
 update-chip-downloading = 다운로드 중...
-update-chip-ready = 다시 시작해 업데이트
+update-ask-title = { $version } 업데이트를 위해 다시 시작할까요?
+update-ask = 그렇지 않으면 Impulse를 종료할 때 업데이트가 설치됩니다.
 update-changelog-hint = 각 릴리스의 변경 내역
 update-open = 열기
 
@@ -1573,7 +1569,7 @@ panel-section-unsupported-found = 미지원 { $count }개
 panel-cheat-pin = { $name } 고정
 panel-cheat-unpin = { $name } 고정 해제
 panel-cheat-keys = 단축키: { $keys }
-# panel-cheat-collections = Collections: { $names }
+panel-cheat-collections = 컬렉션: { $names }
 panel-off = 꺼짐
 panel-on = 켜짐
 panel-cheat-waits = 먼저 { $name } 항목을 켜세요
@@ -1582,10 +1578,10 @@ panel-cheat-refused = 적용 안 됨
 panel-cheat-sent = 전송됨: { $value }
 panel-cheat-game = 게임: { $value }
 panel-actions-reset = 초기화
-# panel-collections-all = All
-# panel-collections-activate = Activate
-# panel-collections-off = Turn off
-# panel-collections-empty = No mods in it yet
+panel-collections-all = 전체
+panel-collections-activate = 켜기
+panel-collections-off = 끄기
+panel-collections-empty = 아직 포함된 모드가 없습니다
 panel-reset-title = 모든 모드를 끌까요?
 panel-reset-body = 모든 모드가 지금 꺼집니다. 고정과 컬렉션은 유지됩니다.
 panel-cancel = 취소

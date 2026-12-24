@@ -378,7 +378,7 @@ cheats-no-visible-match = दिखने वाली कैटेगरी म
 cheats-no-match = फ़िल्टर से कोई मॉड मेल नहीं खाता
 cheats-no-pinned = कोई पिन किया हुआ मॉड मेल नहीं खाता
 cheats-no-active = कोई चालू मॉड मेल नहीं खाता
-# cheats-no-saved = No saved mods match
+cheats-no-saved = कोई सेव किया हुआ मॉड मेल नहीं खाता
 cheats-updated = गेम अपडेट हुआ
 cheats-updated-body = यह बिल्ड ट्रेनर के सपोर्ट वाले वर्शन से नया है। ट्रेनर अपडेट होने तक हो सकता है मॉड काम न करें।
 cheats-retired = अपडेट बंद ट्रेनर
@@ -411,8 +411,8 @@ cheats-save = सेव करें
 # Optional selector: $count
 cheats-saved = { $saved } सेव
 cheats-save-tip = खेलते समय जो मॉड चालू रहते हैं, वे अगली बार भी चालू मिलेंगे।
-# cheats-unsaved = The trainer doesn't let Save keep this mod.
-# cheats-unsave = Remove from saved
+cheats-unsaved = ट्रेनर इस मॉड को 'सेव करें' में रखने नहीं देता।
+cheats-unsave = सेव किए हुए से हटाएँ
 cheats-reset = रीसेट करें
 cheats-reset-all = सब रीसेट करें
 cheats-clear-saved = सेव किए साफ़ करें
@@ -429,42 +429,42 @@ cheats-menu-reset-filters = सभी कैटेगरी दिखाएँ
 cheats-reset-hotkeys-ask = { $name } के लिए आपकी सेट की गई हर कुंजी ट्रेनर की अपनी कुंजी पर लौट जाएगी।
 cheats-menu-unset-hotkeys = सभी हॉटकी हटाएँ
 cheats-unset-hotkeys-ask = { $name } की कोई भी कुंजी सेट नहीं रहेगी, ट्रेनर की अपनी भी नहीं।
-# cheats-collection-empty = Empty: right-click a mod to add it, or press Edit
+cheats-collection-empty = खाली है: जोड़ने के लिए मॉड पर राइट-क्लिक करें, या एडिट करें दबाएँ
 cheats-edit = एडिट करें
 cheats-delete = हटाएँ
 cheats-name-field = नाम
 cheats-cancel = रद्द करें
 cheats-name = नाम
 cheats-icon = आइकन
-# cheats-color = Color
-# cheats-look = Color and icon
-# cheats-create = Create
-# cheats-collect-live = { $count ->
-#     [one] Add the mod that is on
-#    *[other] Add the { $count } mods that are on
-# }
-# cheats-collection-with = { $count ->
-#     [one] With { $count } mod
-#    *[other] With { $count } mods
-# }
-# cheats-edited = { $count ->
-#     [one] { $count } mod · game unchanged
-#    *[other] { $count } mods · game unchanged
-# }
-# cheats-take = Take from the game
-# cheats-take-tip = The mods that are on now, with their values
-# cheats-done = Done
-# cheats-only-shown = only shown
-# cheats-activate = Activate
-# cheats-turn-off = Turn off
-# cheats-start-first = Start the game first
-# cheats-delete-collection = Delete collection
-# cheats-delete-collection-ask = Delete { $name }? Its mods stay as they are.
-# cheats-collections = Collections
-# cheats-several = { $name } ({ $count })
-# cheats-leave = Remove from { $name }
+cheats-color = रंग
+cheats-look = रंग और आइकन
+cheats-create = बनाएँ
+cheats-collect-live = { $count ->
+    [one] चालू मॉड जोड़ें
+   *[other] { $count } चालू मॉड जोड़ें
+}
+cheats-collection-with = { $count ->
+    [one] { $count } मॉड के साथ
+   *[other] { $count } मॉड के साथ
+}
+cheats-edited = { $count ->
+    [one] { $count } मॉड · गेम में कोई बदलाव नहीं
+   *[other] { $count } मॉड · गेम में कोई बदलाव नहीं
+}
+cheats-take = गेम से लें
+cheats-take-tip = अभी चालू मॉड और उनके मान
+cheats-done = हो गया
+cheats-only-shown = केवल दिखाया जाता है
+cheats-activate = चालू करें
+cheats-turn-off = बंद करें
+cheats-start-first = पहले गेम शुरू करें
+cheats-delete-collection = कलेक्शन हटाएँ
+cheats-delete-collection-ask = { $name } हटाएँ? इसके मॉड पहले जैसे ही रहेंगे।
+cheats-collections = कलेक्शन
+cheats-several = { $name } ({ $count })
+cheats-leave = { $name } से हटाएँ
 cheats-new-collection = नया कलेक्शन
-# cheats-new-collection-of = New collection…
+cheats-new-collection-of = नया कलेक्शन…
 cheats-pin = पिन करें
 cheats-unpin = अनपिन करें
 cheats-waits = पहले { $name } चालू करें
@@ -783,7 +783,7 @@ map-keys-game = गेम सामने होने पर
 map-pin-off = जहाँ आप खड़े हैं वहाँ पिन करने के लिए गेम शुरू करें
 map-follow-off = फ़ॉलो करने के लिए गेम शुरू करें
 map-teleport-off = टेलीपोर्ट करने के लिए गेम शुरू करें
-# map-teleport-no-height = The trainer has not told your height
+map-teleport-no-height = ट्रेनर से अभी ऊँचाई की जानकारी नहीं मिली है
 map-this-spot = यह जगह
 map-pin-name-new = मेरा पिन { $number }
 map-teleported = टेलीपोर्ट हो गया
@@ -1364,7 +1364,6 @@ plugins-alpha-hint = प्रयोगात्मक: किसी अपड�
 update-title = अपडेट
 update-state-idle = वर्शन { $version }
 update-state-current = आप नवीनतम वर्शन { $version } पर हैं
-update-state-skipped = वर्शन { $version } छोड़ा गया है: अभी जाँचें दबाने से यह फिर दिखेगा
 update-state-checking = अपडेट की जाँच हो रही है...
 update-state-available = वर्शन { $version } उपलब्ध है
 update-state-available-unreached = वर्शन { $version } उपलब्ध है, लेकिन रिलीज़ फ़ीड तक नहीं पहुँच सका
@@ -1384,14 +1383,14 @@ update-title-available = अपडेट उपलब्ध है
 update-title-new = { $version } में नया क्या है
 update-from-to = { $current } से { $latest } तक
 update-later = बाद में
-update-skip = यह वर्शन छोड़ें
 update-restart = अभी रीस्टार्ट करें
 update-close = बंद करें
 update-busy = एक ट्रेनर चल रहा है: Impulse बंद करने पर अपडेट इंस्टॉल होगा
 update-no-notes = कोई रिलीज़ नोट नहीं
 update-chip-available = अपडेट { $version }
 update-chip-downloading = डाउनलोड हो रहा है...
-update-chip-ready = अपडेट करने के लिए रीस्टार्ट करें
+update-ask-title = { $version } पर अपडेट करने के लिए रीस्टार्ट करें?
+update-ask = वरना Impulse बंद करने पर यह इंस्टॉल होगा।
 update-changelog-hint = हर रिलीज़ में क्या बदला
 update-open = खोलें
 
@@ -1632,7 +1631,7 @@ panel-section-unsupported-found = { $count } सपोर्ट नहीं ह
 panel-cheat-pin = { $name } पिन करें
 panel-cheat-unpin = { $name } अनपिन करें
 panel-cheat-keys = हॉटकी: { $keys }
-# panel-cheat-collections = Collections: { $names }
+panel-cheat-collections = कलेक्शन: { $names }
 panel-off = बंद
 panel-on = चालू
 panel-cheat-waits = पहले { $name } चालू करें
@@ -1641,10 +1640,10 @@ panel-cheat-refused = लागू नहीं हुआ
 panel-cheat-sent = { $value } भेजा गया
 panel-cheat-game = गेम { $value }
 panel-actions-reset = रीसेट करें
-# panel-collections-all = All
-# panel-collections-activate = Activate
-# panel-collections-off = Turn off
-# panel-collections-empty = No mods in it yet
+panel-collections-all = सभी
+panel-collections-activate = चालू करें
+panel-collections-off = बंद करें
+panel-collections-empty = इसमें अभी कोई मॉड नहीं है
 panel-reset-title = सभी मॉड बंद करें?
 panel-reset-body = अब सभी मॉड बंद हो जाएँगे। पिन और कलेक्शन बने रहेंगे।
 panel-cancel = रद्द करें

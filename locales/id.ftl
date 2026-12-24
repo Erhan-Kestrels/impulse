@@ -366,7 +366,7 @@ cheats-no-visible-match = Tidak ada hasil di kategori yang ditampilkan
 cheats-no-match = Tidak ada mod yang cocok dengan filter
 cheats-no-pinned = Tidak ada mod tersemat yang cocok
 cheats-no-active = Tidak ada mod aktif yang cocok
-# cheats-no-saved = No saved mods match
+cheats-no-saved = Tidak ada mod tersimpan yang cocok
 cheats-updated = Game diperbarui
 cheats-updated-body = Build ini lebih baru dari yang didukung trainer. Mod mungkin tidak berfungsi sampai trainer diperbarui.
 cheats-retired = Trainer tidak lagi diperbarui
@@ -396,8 +396,8 @@ cheats-save = Simpan
 # Optional selector: $count
 cheats-saved = { $saved } tersimpan
 cheats-save-tip = Mod yang aktif di sesi ini akan aktif kembali pada sesi berikutnya.
-# cheats-unsaved = The trainer doesn't let Save keep this mod.
-# cheats-unsave = Remove from saved
+cheats-unsaved = Trainer tidak mengizinkan Simpan mempertahankan mod ini.
+cheats-unsave = Hapus dari tersimpan
 cheats-reset = Reset
 cheats-reset-all = Reset semua
 cheats-clear-saved = Hapus yang tersimpan
@@ -411,42 +411,39 @@ cheats-menu-reset-filters = Tampilkan semua kategori
 cheats-reset-hotkeys-ask = Semua tombol yang Anda atur untuk { $name } akan kembali ke bawaan trainer.
 cheats-menu-unset-hotkeys = Hapus semua hotkey
 cheats-unset-hotkeys-ask = Tidak ada tombol { $name } yang tetap terpasang, termasuk bawaan trainer.
-# cheats-collection-empty = Empty: right-click a mod to add it, or press Edit
+cheats-collection-empty = Kosong: klik kanan mod untuk menambahkannya, atau tekan Edit
 cheats-edit = Edit
 cheats-delete = Hapus
 cheats-name-field = nama
 cheats-cancel = Batal
 cheats-name = Nama
 cheats-icon = Ikon
-# cheats-color = Color
-# cheats-look = Color and icon
-# cheats-create = Create
-# cheats-collect-live = { $count ->
-#     [one] Add the mod that is on
-#    *[other] Add the { $count } mods that are on
-# }
-# cheats-collection-with = { $count ->
-#     [one] With { $count } mod
-#    *[other] With { $count } mods
-# }
-# cheats-edited = { $count ->
-#     [one] { $count } mod · game unchanged
-#    *[other] { $count } mods · game unchanged
-# }
-# cheats-take = Take from the game
-# cheats-take-tip = The mods that are on now, with their values
-# cheats-done = Done
-# cheats-only-shown = only shown
-# cheats-activate = Activate
-# cheats-turn-off = Turn off
-# cheats-start-first = Start the game first
-# cheats-delete-collection = Delete collection
-# cheats-delete-collection-ask = Delete { $name }? Its mods stay as they are.
-# cheats-collections = Collections
-# cheats-several = { $name } ({ $count })
-# cheats-leave = Remove from { $name }
+cheats-color = Warna
+cheats-look = Warna dan ikon
+cheats-create = Buat
+cheats-collect-live = { $count ->
+   *[other] Tambahkan { $count } mod yang aktif
+}
+cheats-collection-with = { $count ->
+   *[other] Dengan { $count } mod
+}
+cheats-edited = { $count ->
+   *[other] { $count } mod · game tidak berubah
+}
+cheats-take = Ambil dari game
+cheats-take-tip = Mod yang aktif saat ini, beserta nilainya
+cheats-done = Selesai
+cheats-only-shown = hanya ditampilkan
+cheats-activate = Aktifkan
+cheats-turn-off = Nonaktifkan
+cheats-start-first = Jalankan game terlebih dahulu
+cheats-delete-collection = Hapus koleksi
+cheats-delete-collection-ask = Hapus { $name }? Mod di dalamnya tetap seperti semula.
+cheats-collections = Koleksi
+cheats-several = { $name } ({ $count })
+cheats-leave = Hapus dari { $name }
 cheats-new-collection = Koleksi baru
-# cheats-new-collection-of = New collection…
+cheats-new-collection-of = Koleksi baru…
 cheats-pin = Sematkan
 cheats-unpin = Lepas sematan
 cheats-waits = Aktifkan { $name } terlebih dahulu
@@ -758,7 +755,7 @@ map-keys-game = Saat game di depan
 map-pin-off = Jalankan game untuk memasang pin di posisi Anda
 map-follow-off = Jalankan game untuk mengikuti posisi
 map-teleport-off = Jalankan game untuk teleport
-# map-teleport-no-height = The trainer has not told your height
+map-teleport-no-height = Trainer belum melaporkan ketinggian Anda
 map-this-spot = Titik ini
 map-pin-name-new = Pin saya { $number }
 map-teleported = Berhasil teleport
@@ -1323,7 +1320,6 @@ plugins-alpha-hint = Eksperimental: plugin bisa berhenti bekerja setelah pembaru
 update-title = Pembaruan
 update-state-idle = versi { $version }
 update-state-current = Anda memakai versi terbaru, { $version }
-update-state-skipped = versi { $version } dilewati: Periksa sekarang akan menawarkannya lagi
 update-state-checking = memeriksa pembaruan...
 update-state-available = versi { $version } tersedia
 update-state-available-unreached = versi { $version } tersedia, tetapi umpan rilis tidak dapat dijangkau
@@ -1343,14 +1339,14 @@ update-title-available = Pembaruan tersedia
 update-title-new = Yang baru di { $version }
 update-from-to = dari { $current } ke { $latest }
 update-later = Nanti
-update-skip = Lewati versi ini
 update-restart = Mulai ulang sekarang
 update-close = Tutup
 update-busy = trainer sedang berjalan: pembaruan diinstal saat Anda keluar dari Impulse
 update-no-notes = tidak ada catatan rilis
 update-chip-available = Perbarui { $version }
 update-chip-downloading = Mengunduh...
-update-chip-ready = Mulai ulang untuk memperbarui
+update-ask-title = Mulai ulang untuk memperbarui ke { $version }?
+update-ask = Jika tidak, pembaruan diinstal saat Anda keluar dari Impulse.
 update-changelog-hint = perubahan pada setiap rilis
 update-open = Buka
 
@@ -1573,7 +1569,7 @@ panel-section-unsupported-found = { $count } tidak didukung
 panel-cheat-pin = Sematkan { $name }
 panel-cheat-unpin = Lepas sematan { $name }
 panel-cheat-keys = Hotkey: { $keys }
-# panel-cheat-collections = Collections: { $names }
+panel-cheat-collections = Koleksi: { $names }
 panel-off = Nonaktif
 panel-on = Aktif
 panel-cheat-waits = Aktifkan { $name } terlebih dahulu
@@ -1582,10 +1578,10 @@ panel-cheat-refused = Tidak diterapkan
 panel-cheat-sent = Terkirim { $value }
 panel-cheat-game = Game { $value }
 panel-actions-reset = Reset
-# panel-collections-all = All
-# panel-collections-activate = Activate
-# panel-collections-off = Turn off
-# panel-collections-empty = No mods in it yet
+panel-collections-all = Semua
+panel-collections-activate = Aktifkan
+panel-collections-off = Nonaktifkan
+panel-collections-empty = Belum ada mod di dalamnya
 panel-reset-title = Nonaktifkan semua mod?
 panel-reset-body = Semua mod langsung dinonaktifkan. Pin dan koleksi tetap tersimpan.
 panel-cancel = Batal

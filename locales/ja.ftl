@@ -353,7 +353,7 @@ cheats-no-visible-match = 表示中のカテゴリに一致する項目があり
 cheats-no-match = 条件に一致するチート項目がありません
 cheats-no-pinned = 一致する固定項目がありません
 cheats-no-active = 一致する有効なチート項目がありません
-# cheats-no-saved = No saved mods match
+cheats-no-saved = 一致する保存済みのチート項目がありません
 cheats-updated = ゲームが更新されました
 cheats-updated-body = このビルドはトレーナーが対応しているものより新しいため、トレーナーが更新されるまでチート項目が動作しない場合があります。
 cheats-retired = 更新終了のトレーナー
@@ -383,8 +383,8 @@ cheats-save = 保存
 # Optional selector: $count
 cheats-saved = 保存済み { $saved }
 cheats-save-tip = ゲームの終了時に有効だったチート項目を、次回起動時に再び有効にします。
-# cheats-unsaved = The trainer doesn't let Save keep this mod.
-# cheats-unsave = Remove from saved
+cheats-unsaved = このトレーナーでは、このチート項目を「保存」で保持できません。
+cheats-unsave = 保存済みから削除
 cheats-reset = リセット
 cheats-reset-all = すべてリセット
 cheats-clear-saved = 保存分をクリア
@@ -398,42 +398,39 @@ cheats-menu-reset-filters = すべてのカテゴリを表示
 cheats-reset-hotkeys-ask = { $name } に割り当てたキーをすべてトレーナーの初期設定に戻します。
 cheats-menu-unset-hotkeys = すべてのホットキーを解除
 cheats-unset-hotkeys-ask = トレーナーの初期設定を含め、{ $name } のキー割り当てをすべて解除します。
-# cheats-collection-empty = Empty: right-click a mod to add it, or press Edit
+cheats-collection-empty = 空です：チート項目を右クリックして追加するか、「編集」を押してください
 cheats-edit = 編集
 cheats-delete = 削除
 cheats-name-field = 名前
 cheats-cancel = キャンセル
 cheats-name = 名前
 cheats-icon = アイコン
-# cheats-color = Color
-# cheats-look = Color and icon
-# cheats-create = Create
-# cheats-collect-live = { $count ->
-#     [one] Add the mod that is on
-#    *[other] Add the { $count } mods that are on
-# }
-# cheats-collection-with = { $count ->
-#     [one] With { $count } mod
-#    *[other] With { $count } mods
-# }
-# cheats-edited = { $count ->
-#     [one] { $count } mod · game unchanged
-#    *[other] { $count } mods · game unchanged
-# }
-# cheats-take = Take from the game
-# cheats-take-tip = The mods that are on now, with their values
-# cheats-done = Done
-# cheats-only-shown = only shown
-# cheats-activate = Activate
-# cheats-turn-off = Turn off
-# cheats-start-first = Start the game first
-# cheats-delete-collection = Delete collection
-# cheats-delete-collection-ask = Delete { $name }? Its mods stay as they are.
-# cheats-collections = Collections
-# cheats-several = { $name } ({ $count })
-# cheats-leave = Remove from { $name }
+cheats-color = 色
+cheats-look = 色とアイコン
+cheats-create = 作成
+cheats-collect-live = { $count ->
+   *[other] 現在ONのチート項目 { $count } 件を追加
+}
+cheats-collection-with = { $count ->
+   *[other] { $count } 件のチート項目を含む
+}
+cheats-edited = { $count ->
+   *[other] { $count } 件のチート項目 · ゲームは変更されません
+}
+cheats-take = ゲームから取り込む
+cheats-take-tip = 現在ONのチート項目とその値
+cheats-done = 完了
+cheats-only-shown = 表示のみ
+cheats-activate = ONにする
+cheats-turn-off = OFFにする
+cheats-start-first = 先にゲームを起動してください
+cheats-delete-collection = コレクションを削除
+cheats-delete-collection-ask = { $name } を削除しますか？チート項目はそのまま残ります。
+cheats-collections = コレクション
+cheats-several = { $name } ({ $count })
+cheats-leave = { $name } から削除
 cheats-new-collection = 新しいコレクション
-# cheats-new-collection-of = New collection…
+cheats-new-collection-of = 新しいコレクション…
 cheats-pin = 固定
 cheats-unpin = 固定を解除
 cheats-waits = 先に { $name } をONにしてください
@@ -747,7 +744,7 @@ map-keys-game = ゲームが最前面のとき
 map-pin-off = 現在地にピン留めするにはゲームを起動してください
 map-follow-off = 追従するにはゲームを起動してください
 map-teleport-off = テレポートするにはゲームを起動してください
-# map-teleport-no-height = The trainer has not told your height
+map-teleport-no-height = トレーナーから高度をまだ取得できていません
 map-this-spot = この地点
 map-pin-name-new = カスタムピン { $number }
 map-teleported = テレポートしました
@@ -1312,7 +1309,6 @@ plugins-alpha-hint = プラグインは実験的な機能です。形式が変�
 update-title = アップデート
 update-state-idle = バージョン { $version }
 update-state-current = 最新バージョン { $version } を使用しています
-update-state-skipped = バージョン { $version } はスキップされています。「今すぐ確認」で再度表示されます
 update-state-checking = アップデートを確認中…
 update-state-available = バージョン { $version } が利用可能です
 update-state-available-unreached = バージョン { $version } が利用可能ですが、リリースフィードに接続できませんでした
@@ -1332,14 +1328,14 @@ update-title-available = アップデートがあります
 update-title-new = { $version } の更新内容
 update-from-to = { $current } から { $latest } へ
 update-later = 後で
-update-skip = このバージョンをスキップ
 update-restart = 今すぐ再起動
 update-close = 閉じる
 update-busy = トレーナーが実行中です。Impulseを終了するとアップデートがインストールされます
 update-no-notes = リリースノートなし
 update-chip-available = { $version } に更新
 update-chip-downloading = ダウンロード中…
-update-chip-ready = 再起動して更新
+update-ask-title = 再起動して { $version } に更新しますか？
+update-ask = 再起動しない場合は、Impulseを終了するとインストールされます。
 update-changelog-hint = 各リリースでの変更内容
 update-open = 開く
 
@@ -1568,7 +1564,7 @@ panel-section-unsupported-found = { $count } 件非対応
 panel-cheat-pin = { $name } を固定
 panel-cheat-unpin = { $name } の固定を解除
 panel-cheat-keys = ホットキー：{ $keys }
-# panel-cheat-collections = Collections: { $names }
+panel-cheat-collections = コレクション：{ $names }
 panel-off = OFF
 panel-on = ON
 panel-cheat-waits = 先に { $name } をONにしてください
@@ -1577,10 +1573,10 @@ panel-cheat-refused = 未適用
 panel-cheat-sent = { $value } を送信済み
 panel-cheat-game = ゲーム内 { $value }
 panel-actions-reset = リセット
-# panel-collections-all = All
-# panel-collections-activate = Activate
-# panel-collections-off = Turn off
-# panel-collections-empty = No mods in it yet
+panel-collections-all = すべて
+panel-collections-activate = ONにする
+panel-collections-off = OFFにする
+panel-collections-empty = チート項目がまだありません
 panel-reset-title = すべてのチート項目をOFFにしますか？
 panel-reset-body = すべてのチート項目がOFFになります。固定項目とコレクションは残ります。
 panel-cancel = キャンセル

@@ -405,7 +405,7 @@ cheats-no-visible-match = Sin resultados en las categorías visibles
 cheats-no-match = Ningún mod coincide con el filtro
 cheats-no-pinned = Ningún mod fijado coincide
 cheats-no-active = Ningún mod activo coincide
-# cheats-no-saved = No saved mods match
+cheats-no-saved = Ningún mod guardado coincide
 cheats-updated = Juego actualizado
 cheats-updated-body = El trainer aún no es compatible con esta versión del juego. Puede que algunos mods no funcionen hasta que se actualice el trainer.
 cheats-retired = Trainer retirado
@@ -441,8 +441,8 @@ cheats-saved = { $count ->
    *[other] Guardados { $saved }
 }
 cheats-save-tip = Los mods que dejes activos al cerrar la sesión se reactivan en la siguiente.
-# cheats-unsaved = The trainer doesn't let Save keep this mod.
-# cheats-unsave = Remove from saved
+cheats-unsaved = El trainer no permite conservar este mod con Guardar.
+cheats-unsave = Quitar de guardados
 cheats-reset = Reset
 cheats-reset-all = Restablecer todo
 cheats-clear-saved = Borrar guardados
@@ -459,42 +459,42 @@ cheats-menu-reset-filters = Mostrar todas las categorías
 cheats-reset-hotkeys-ask = Todas las teclas que asignaste para { $name } volverán a las originales del trainer.
 cheats-menu-unset-hotkeys = Quitar todos los atajos
 cheats-unset-hotkeys-ask = No quedará ningún atajo asignado en { $name }, tampoco los originales del trainer.
-# cheats-collection-empty = Empty: right-click a mod to add it, or press Edit
+cheats-collection-empty = Vacía: haz clic derecho en un mod para añadirlo o pulsa Editar
 cheats-edit = Editar
 cheats-delete = Eliminar
 cheats-name-field = nombre
 cheats-cancel = Cancelar
 cheats-name = Nombre
 cheats-icon = Icono
-# cheats-color = Color
-# cheats-look = Color and icon
-# cheats-create = Create
-# cheats-collect-live = { $count ->
-#     [one] Add the mod that is on
-#    *[other] Add the { $count } mods that are on
-# }
-# cheats-collection-with = { $count ->
-#     [one] With { $count } mod
-#    *[other] With { $count } mods
-# }
-# cheats-edited = { $count ->
-#     [one] { $count } mod · game unchanged
-#    *[other] { $count } mods · game unchanged
-# }
-# cheats-take = Take from the game
-# cheats-take-tip = The mods that are on now, with their values
-# cheats-done = Done
-# cheats-only-shown = only shown
-# cheats-activate = Activate
-# cheats-turn-off = Turn off
-# cheats-start-first = Start the game first
-# cheats-delete-collection = Delete collection
-# cheats-delete-collection-ask = Delete { $name }? Its mods stay as they are.
-# cheats-collections = Collections
-# cheats-several = { $name } ({ $count })
-# cheats-leave = Remove from { $name }
+cheats-color = Color
+cheats-look = Color e icono
+cheats-create = Crear
+cheats-collect-live = { $count ->
+    [one] Añadir el mod activo
+   *[other] Añadir los { $count } mods activos
+}
+cheats-collection-with = { $count ->
+    [one] Con { $count } mod
+   *[other] Con { $count } mods
+}
+cheats-edited = { $count ->
+    [one] { $count } mod · sin cambios en el juego
+   *[other] { $count } mods · sin cambios en el juego
+}
+cheats-take = Copiar del juego
+cheats-take-tip = Los mods activos ahora, con sus valores
+cheats-done = Listo
+cheats-only-shown = solo se muestra
+cheats-activate = Activar
+cheats-turn-off = Desactivar
+cheats-start-first = Inicia el juego primero
+cheats-delete-collection = Eliminar colección
+cheats-delete-collection-ask = ¿Eliminar { $name }? Sus mods se quedan como están.
+cheats-collections = Colecciones
+cheats-several = { $name } ({ $count })
+cheats-leave = Quitar de { $name }
 cheats-new-collection = Nueva colección
-# cheats-new-collection-of = New collection…
+cheats-new-collection-of = Nueva colección…
 cheats-pin = Fijar
 cheats-unpin = Desfijar
 cheats-waits = Activa { $name } primero
@@ -828,7 +828,7 @@ map-keys-game = Con el juego en primer plano
 map-pin-off = Inicia el juego para marcar tu posición
 map-follow-off = Inicia el juego para seguirlo
 map-teleport-off = Inicia el juego para teletransportarte
-# map-teleport-no-height = The trainer has not told your height
+map-teleport-no-height = El trainer aún no ha indicado tu altura
 map-this-spot = Este punto
 map-pin-name-new = Mi marcador { $number }
 map-teleported = Teletransportado
@@ -1408,7 +1408,6 @@ plugins-alpha-hint = los plugins son experimentales. El formato puede cambiar y 
 update-title = Actualizaciones
 update-state-idle = versión { $version }
 update-state-current = tienes la última versión, { $version }
-update-state-skipped = la versión { $version } está omitida: Comprobar la ofrece de nuevo
 update-state-checking = buscando actualizaciones...
 update-state-available = la versión { $version } está disponible
 update-state-available-unreached = la versión { $version } está disponible, pero no se pudo acceder a la lista de versiones
@@ -1428,14 +1427,14 @@ update-title-available = Actualización disponible
 update-title-new = Novedades de la { $version }
 update-from-to = de la { $current } a la { $latest }
 update-later = Más tarde
-update-skip = Omitir esta versión
 update-restart = Reiniciar ahora
 update-close = Cerrar
 update-busy = hay un trainer en marcha: la actualización se instala al cerrar Impulse
 update-no-notes = sin notas de la versión
 update-chip-available = Actualizar { $version }
 update-chip-downloading = Descargando...
-update-chip-ready = Reiniciar para actualizar
+update-ask-title = ¿Reiniciar para actualizar a { $version }?
+update-ask = Si no, se instala al cerrar Impulse.
 update-changelog-hint = qué cambió en cada versión
 update-open = Abrir
 
@@ -1688,7 +1687,7 @@ panel-section-unsupported-found = { $count ->
 panel-cheat-pin = Fijar { $name }
 panel-cheat-unpin = Desfijar { $name }
 panel-cheat-keys = Atajos: { $keys }
-# panel-cheat-collections = Collections: { $names }
+panel-cheat-collections = Colecciones: { $names }
 panel-off = Off
 panel-on = On
 panel-cheat-waits = Activa { $name } primero
@@ -1697,10 +1696,10 @@ panel-cheat-refused = No aplicado
 panel-cheat-sent = Enviado: { $value }
 panel-cheat-game = Juego: { $value }
 panel-actions-reset = Reset
-# panel-collections-all = All
-# panel-collections-activate = Activate
-# panel-collections-off = Turn off
-# panel-collections-empty = No mods in it yet
+panel-collections-all = Todos
+panel-collections-activate = Activar
+panel-collections-off = Desactivar
+panel-collections-empty = Aún no tiene mods
 panel-reset-title = ¿Desactivar todos los mods?
 panel-reset-body = Se desactivan todos los mods ahora. Tus fijados y colecciones se mantienen.
 panel-cancel = Cancelar
