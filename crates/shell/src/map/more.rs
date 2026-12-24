@@ -2,7 +2,7 @@
 
 use gpui_kit::{
     AnyView, App, Context, Div, ElementId, Entity, EventEmitter, FocusHandle, Focusable, IntoElement, Render, SharedString, Stateful,
-    Window,
+    WeakEntity, Window,
     component::{
         h_flex,
         input::{InputEvent, InputState},
@@ -14,7 +14,7 @@ use gpui_kit::{
 use i18n::{Arg, Key};
 use tweak_ui::{
     Role, Text, tokens,
-    widgets::{Press, Size, Variant, anchor, caption, icon, keycap, menu_control, pop, pressable, rule, text, text_field},
+    widgets::{Press, Size, Variant, anchor, caption, icon, keycap, menu_control, pressable, rule, text, text_field},
 };
 
 use super::{
@@ -22,6 +22,7 @@ use super::{
     board::{Board, BoardEvent},
     decimal,
     packs::{PackExport, PackImport},
+    stage::Stage,
 };
 use crate::{
     Load,
@@ -35,7 +36,7 @@ use crate::{
     },
 };
 
-const WIDTH: f32 = 345.;
+pub(super) const WIDTH: f32 = 345.;
 // The height field's box.
 const FIELD: f32 = 72.;
 
@@ -54,6 +55,8 @@ pub struct More {
     pins: bool,
     // No tour runs over a game: no MAP TOUR in a dock.
     docked: bool,
+    // Whose menu it is.
+    stage: WeakEntity<Stage>,
 }
 
 impl EventEmitter<MapEvent> for More {}
@@ -85,7 +88,26 @@ impl More {
         .detach();
         // IMPORT FROM waits while an import is on its way.
         redraw_on(&[&maps], cx);
-        Self { maps, board, lift, caps, pins_focus: cx.focus_handle(), fallback, pins: false, docked: false }
+        Self {
+            maps,
+            board,
+            lift,
+            caps,
+            pins_focus: cx.focus_handle(),
+            fallback,
+            pins: false,
+            docked: false,
+            stage: WeakEntity::new_invalid(),
+        }
+    }
+
+    pub fn set_stage(&mut self, stage: WeakEntity<Stage>) {
+        self.stage = stage;
+    }
+
+    /// Before a row opens what takes the focus: it goes back to the map from there.
+    fn close(&self, window: &mut Window, cx: &mut App) {
+        _ = self.stage.update(cx, |stage, cx| stage.close_top(window, cx));
     }
 
     pub fn set_docked(&mut self, docked: bool, cx: &mut Context<Self>) {
@@ -200,33 +222,38 @@ impl Render for More {
         let export = self.item("map-pack-export", t(cx, key::MAP_PACK_EXPORT), cx).on_press_unless(
             !up,
             cx.listener(|more, _, window, cx| {
+                more.close(window, cx);
                 let maps = more.maps.read(cx);
                 let title = maps.offers().get(maps.chosen()).map(|offer| offer.name.clone()).unwrap_or_default();
                 PackExport::open(more.board.clone(), title, window, cx);
             }),
         );
-        let import = self
-            .item("map-pack-import", t(cx, key::MAP_PACK_IMPORT), cx)
-            .on_press_unless(!up, cx.listener(|more, _, window, cx| PackImport::pick(more.board.clone(), window, cx)));
+        let import = self.item("map-pack-import", t(cx, key::MAP_PACK_IMPORT), cx).on_press_unless(
+            !up,
+            cx.listener(|more, _, window, cx| {
+                more.close(window, cx);
+                PackImport::pick(more.board.clone(), window, cx);
+            }),
+        );
         let account = maps.account_source(cx).map(|source| {
             let label = tf(cx, key::MAP_IMPORT_FROM, &[("source", Arg::Str(&said(cx, &source)))]);
             self.item("map-import", label, cx)
                 .on_press_unless(!maps.importable(cx), cx.listener(|more, _, _, cx| more.maps.update(cx, |maps, cx| maps.import(cx))))
         });
-        let download = self
-            .item("map-pin-media", t(cx, key::MAP_DOWNLOAD_MEDIA), cx)
-            .on_press_unless(!up, cx.listener(|_, _, _, cx| cx.emit(MapEvent::Download(None))));
+        let download = self.item("map-pin-media", t(cx, key::MAP_DOWNLOAD_MEDIA), cx).on_press_unless(
+            !up,
+            cx.listener(|more, _, window, cx| {
+                more.close(window, cx);
+                cx.emit(MapEvent::Download(None));
+            }),
+        );
         let data = v_flex().child(title(key::MAP_DATA)).child(download).child(export).child(import).children(account);
         let tour = (!self.docked).then(|| {
             let row = self.item("map-tour", t(cx, key::MAP_TOUR), cx);
             anchor(anchor::MAP_TOUR, row.on_press_unless(!up, cx.listener(|_, _, _, cx| cx.emit(MapEvent::Tour))))
         });
-        pop(cx)
-            .w(px(WIDTH))
-            .p(tk.u(1.))
-            .flex()
-            .flex_col()
-            .when_some(pins, |pop, pins| pop.child(pins).child(rule(cx)))
+        v_flex()
+            .when_some(pins, |menu, pins| menu.child(pins).child(rule(cx)))
             .children(lift)
             .child(title(key::MAP_KEYS_MAP))
             .children(keys)

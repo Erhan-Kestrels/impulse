@@ -173,7 +173,7 @@ impl MapView {
         cx.subscribe(&more, |_, _, event: &MapEvent, cx| cx.emit(event.clone())).detach();
         let stage = cx.new(|cx| Stage::new(board.clone(), Media::Tiles.dir(paths), more.clone(), beside, cx));
         cx.subscribe(&stage, |_, _, event: &MapEvent, cx| cx.emit(event.clone())).detach();
-        let download = cx.new(|cx| stage::DownloadView::new(stage.clone(), window, cx));
+        let download = cx.new(|cx| stage::DownloadView::new(stage.clone(), cx));
         let sidebar = cx.new(|cx| Sidebar::new(maps.clone(), window, cx));
         let card = cx
             .new(|cx| Card::new(board.clone(), maps.read(cx).pictures().clone(), Media::Videos.dir(paths), paths.map_media(), window, cx));
@@ -280,8 +280,8 @@ impl MapView {
         self.download.update(cx, |download, cx| download.media_evicted(cx));
     }
 
-    pub fn pin_media(&self, region: Option<&str>, limit: Option<u64>, window: &mut Window, cx: &mut Context<Self>) {
-        self.download.update(cx, |download, cx| download.open(region, limit, window, cx));
+    pub fn pin_media(&self, region: Option<&str>, limit: Option<u64>, cx: &mut Context<Self>) {
+        self.download.update(cx, |download, cx| download.open(region, limit, cx));
     }
 
     pub fn show(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -317,7 +317,7 @@ impl MapView {
         self.card.update(cx, |card, cx| card.close(window, cx));
         self.stage.update(cx, |stage, cx| stage.close(cx));
         self.maps.update(cx, |maps, cx| maps.close(cx));
-        self.download.update(cx, |download, cx| download.clear(window, cx));
+        self.download.update(cx, |download, cx| download.clear(cx));
         self.sidebar.update(cx, |sidebar, cx| sidebar.close_popover(window, cx));
         if self.docked || !self.visible {
             self.release(window, cx);

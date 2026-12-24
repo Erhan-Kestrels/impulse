@@ -6,18 +6,19 @@ use std::mem;
 
 use client::media::preload::{Include, MAX_PARALLEL, Plan, Progress};
 use gpui_kit::{
-    App, Context, Div, Entity, FocusHandle, IntoElement, Render, SharedString, TextTransform, Window,
+    App, Bounds, Context, Div, Entity, IntoElement, Pixels, Render, SharedString, TextTransform, Window,
+    base::{Align, ElementExt},
     component::{h_flex, v_flex},
-    div,
+    div, point,
     prelude::*,
-    px,
+    px, size,
 };
 use i18n::{Arg, Key};
 use tweak_ui::{
     Radius, Role, Text, tokens,
     widgets::{
-        Dropdown, KEY_CONTEXT, MenuEvent, MultiSelection, Press, Size, Slider, SliderLook, Variant, WithTip, badge, button, caption,
-        checkbox, clipped, icon, icon_button, list_row, pop, pressable, progress, text, tip, well,
+        Dropdown, KEY_CONTEXT, MenuEvent, MultiSelection, Press, Side, Size, Slider, SliderLook, Variant, WithTip, badge, button, caption,
+        checkbox, clipped, icon, icon_button, list_row, popover_at, pressable, progress, text, tip, well,
     },
 };
 
@@ -25,20 +26,18 @@ use super::{Menu, Stage};
 use crate::{
     Load,
     map::{
-        BUTTON, CONTROLS,
+        BUTTON,
         board::{Board, BoardEvent},
     },
     ui::{
         assets::Icon,
-        key,
+        floating, key,
         text::{sized, t, tf},
     },
 };
 use job::{Draft, Job, Phase, fraction, percent};
 
-/// The popover's width, and its padding in units: a field inside is as wide, less the padding on both sides.
-const POPOVER: f32 = 300.;
-const PADDING: f32 = 3.;
+const WIDTH: f32 = 300.;
 
 fn file_count(n: usize, cx: &App) -> SharedString {
     let mut value = n.to_string();
@@ -53,8 +52,8 @@ fn file_count(n: usize, cx: &App) -> SharedString {
 pub(in crate::map) struct DownloadView {
     stage: Entity<Stage>,
     board: Entity<Board>,
-    // The corner's, which the open popover takes over.
-    focus: FocusHandle,
+    // `⋯`'s place in the window, which the popover stands beside.
+    beside: Bounds<Pixels>,
     job: Option<Job>,
     // The stage's: read in `render`, the stage would redraw this on every pan.
     menu: Menu,
@@ -62,8 +61,8 @@ pub(in crate::map) struct DownloadView {
 }
 
 impl DownloadView {
-    pub(in crate::map) fn new(stage: Entity<Stage>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let (board, focus) = (stage.read(cx).board.clone(), stage.read(cx).corner_focus.clone());
+    pub(in crate::map) fn new(stage: Entity<Stage>, cx: &mut Context<Self>) -> Self {
+        let board = stage.read(cx).board.clone();
         cx.observe(&stage, |view, stage, cx| view.follow(stage.read(cx).menu, cx)).detach();
         // THIS SPOT offers a region while none transfers.
         cx.observe_self(|view, cx| {
@@ -75,25 +74,25 @@ impl DownloadView {
             });
         })
         .detach();
-        cx.observe_in(&board, window, |view, board, window, cx| {
+        cx.observe(&board, |view, board, cx| {
             if !matches!(board.read(cx).map, Load::Ready(_)) {
-                view.clear(window, cx);
+                view.clear(cx);
             }
         })
         .detach();
-        cx.subscribe_in(&board, window, |view, _, event: &BoardEvent, window, cx| match event {
+        cx.subscribe(&board, |view, _, event: &BoardEvent, cx| match event {
             // A download is of the map it began on.
-            BoardEvent::Installed { first: true, .. } => view.clear(window, cx),
-            BoardEvent::Installed { .. } => view.refresh(window, cx),
+            BoardEvent::Installed { first: true, .. } => view.clear(cx),
+            BoardEvent::Installed { .. } => view.refresh(cx),
             _ => {}
         })
         .detach();
-        Self { stage, board, focus, job: None, menu: Menu::Closed, help: false }
+        Self { stage, board, beside: Bounds::default(), job: None, menu: Menu::Closed, help: false }
     }
 
     /// The popover is one of the stage's menus, one of which is open at a time.
-    fn set_menu(&self, menu: Menu, window: &mut Window, cx: &mut Context<Self>) {
-        self.stage.update(cx, |stage, cx| stage.set_menu(menu, window, cx));
+    fn set_menu(&self, menu: Menu, cx: &mut Context<Self>) {
+        self.stage.update(cx, |stage, cx| stage.set_menu(menu, cx));
     }
 
     /// The stage's menu changed: only a transfer under way outlives the popover.
@@ -134,9 +133,9 @@ impl DownloadView {
             .child(v_flex().w_full().gap(tk.u(0.5)).child(line).child(bar))
             .on_press(cx.listener(|view, _, window, cx| {
                 view.stage.update(cx, |stage, cx| stage.take_focus(window, cx));
-                view.set_menu(Menu::Media, window, cx);
+                view.set_menu(Menu::Media, cx);
             }));
-        pop(cx).rounded(tk.radius(Radius::Base)).w(px(84.)).h(px(BUTTON)).child(open)
+        floating(cx).rounded(tk.radius(Radius::Base)).w(px(84.)).h(px(BUTTON)).child(open)
     }
 
     fn percent(step: Progress, cx: &App) -> SharedString {
@@ -238,7 +237,8 @@ impl DownloadView {
                 MenuEvent::Pick(at) => view.pick_region(&drawn, Some(at), cx),
             });
         };
-        let width = px(POPOVER) - tokens(cx).u(PADDING) * 2.;
+        // The popover's, less its pad on both sides.
+        let width = px(WIDTH) - tokens(cx).u(3.) * 2.;
         let menu = Dropdown::windowed_multi("download-regions", label, picker.clone(), width, on_event, cx)
             .open(open)
             .when(open, |menu| menu.key_context(KEY_CONTEXT))
@@ -286,7 +286,7 @@ impl DownloadView {
     fn head(&self, cx: &Context<Self>) -> Div {
         let tk = tokens(cx);
         let close = icon_button("pin-download-close", t(cx, key::CLOSE), icon(Icon::Close.path(), 11., tk.color.text_3), 24., cx)
-            .on_press(cx.listener(|view, _, window, cx| view.set_menu(Menu::Closed, window, cx)));
+            .on_press(cx.listener(|view, _, _, cx| view.set_menu(Menu::Closed, cx)));
         let guidance = t(cx, key::MAP_DOWNLOAD_HINT);
         let help = icon_button("pin-download-help", t(cx, key::HELP), icon(Icon::Info.path(), 13., tk.color.text_3), 24., cx)
             .aria_description(guidance.clone())
@@ -303,15 +303,13 @@ impl DownloadView {
             .child(close.ml_auto())
     }
 
-    fn popover(&self, job: &Job, cx: &Context<Self>) -> Div {
-        let tk = tokens(cx);
+    fn body(&self, job: &Job, cx: &Context<Self>) -> Div {
         let content =
-            v_flex().gap(tk.u(2.5)).child(self.head(cx)).when(self.help, |body| body.child(Self::hint(key::MAP_DOWNLOAD_HINT, cx)));
-        let content = match &job.phase {
+            v_flex().gap(tokens(cx).u(2.5)).child(self.head(cx)).when(self.help, |body| body.child(Self::hint(key::MAP_DOWNLOAD_HINT, cx)));
+        match &job.phase {
             Phase::Draft(draft) => Self::draft_body(content, draft, job.parallel.get(), cx),
             Phase::Transfer { step, .. } => Self::transfer_body(content, *step, job.parallel.get(), cx),
-        };
-        pop(cx).w(px(POPOVER)).p(tk.u(PADDING)).child(content)
+        }
     }
 
     /// What to download, what it takes, and the start.
@@ -331,7 +329,7 @@ impl DownloadView {
         }
         let label = if step.is_some() { key::SETUP_DOWNLOAD } else { key::SETUP_CHECKING };
         let start = button("pin-download-start", t(cx, label), Variant::Solid, Role::Accent, Size::Md, cx)
-            .on_press_unless(step.is_none_or(|step| step.total == 0), cx.listener(|view, _, window, cx| view.start(window, cx)))
+            .on_press_unless(step.is_none_or(|step| step.total == 0), cx.listener(|view, _, _, cx| view.start(cx)))
             .aria_description(t(cx, key::MAP_DOWNLOAD_HINT));
         content.child(Self::parallel(parallel, cx)).child(start)
     }
@@ -345,7 +343,7 @@ impl DownloadView {
         let row = h_flex().justify_between().child(text(Text::Body, stats, cx)).child(badge(Self::percent(step, cx), role));
         let label = if step.finished() { key::DONE } else { key::CANCEL };
         let stop = button("pin-download-stop", t(cx, label), Variant::Outline, Role::Neutral, Size::Sm, cx)
-            .on_press(cx.listener(|view, _, window, cx| view.clear(window, cx)));
+            .on_press(cx.listener(|view, _, _, cx| view.clear(cx)));
         content
             .child(row)
             .child(bar)
@@ -359,22 +357,43 @@ impl DownloadView {
 
 impl Render for DownloadView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let Some(job) = &self.job else { return div() };
+        let chip = match self.job.as_ref().map(|job| &job.phase) {
+            Some(Phase::Transfer { step, .. }) if self.menu == Menu::Closed => Some(self.chip(*step, cx).occlude()),
+            _ => None,
+        };
+        let (open, stage, view) = (self.job.is_some() && self.menu == Menu::Media, self.stage.downgrade(), cx.weak_entity());
+        let content = view.clone();
+        // Built inside the popover: a press on the regions' list is a press in it.
+        let popover = popover_at(t(cx, key::MAP_DOWNLOAD_TITLE), "pin-download", self.beside, move |_, _, cx| {
+            let body = content.update(cx, |view, cx| view.job.as_ref().map(|job| view.body(job, cx)));
+            div().children(body.ok().flatten())
+        })
+        .absolute()
+        .side(Side::Left)
+        .align(Align::End)
+        .width(px(WIDTH))
+        .open(open)
+        .on_open_change(move |open, _, cx| {
+            if !open {
+                _ = stage.update(cx, |stage, cx| stage.set_menu(Menu::Closed, cx));
+            }
+        });
+        let measure = move |bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App| {
+            let side = px(BUTTON);
+            let beside = Bounds::new(bounds.bottom_right() - point(side, side), size(side, side));
+            if view.read_with(cx, |view, _| view.beside == beside).unwrap_or(true) {
+                return;
+            }
+            let view = view.clone();
+            // Not in a draw: a notify there would not repaint.
+            window.defer(cx, move |_, cx| {
+                _ = view.update(cx, |view, cx| {
+                    view.beside = beside;
+                    cx.notify();
+                });
+            });
+        };
         let corner = v_flex().size_full().items_end().justify_end().pr(px(BUTTON) + tokens(cx).u(2.));
-        match (&job.phase, self.menu) {
-            (_, Menu::Media) => corner.child(
-                div()
-                    .id("pin-download")
-                    .occlude()
-                    .track_focus(&self.focus)
-                    .min_h_0()
-                    // Under the open card, which ends above the corner's buttons.
-                    .when(self.board.read(cx).card.is_some(), |pop| pop.max_h(px(CONTROLS)))
-                    .overflow_y_scroll()
-                    .child(self.popover(job, cx)),
-            ),
-            (Phase::Transfer { step, .. }, Menu::Closed) => corner.child(self.chip(*step, cx).occlude()),
-            _ => div(),
-        }
+        corner.on_prepaint(measure).child(popover).children(chip)
     }
 }

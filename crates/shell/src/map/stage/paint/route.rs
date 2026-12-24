@@ -5,7 +5,7 @@ use gpui_kit::{App, BorderStyle, Bounds, Context, Div, Hsla, Window, component::
 use model::Point;
 use tweak_ui::{
     Text, tokens,
-    widgets::{Press, WithTip, clipped, dot, icon, icon_button, pop, text as styled_text},
+    widgets::{Press, WithTip, clipped, dot, icon, icon_button, text as styled_text},
 };
 
 use super::label::{LabelStyle, text};
@@ -16,7 +16,7 @@ use crate::{
         reading::reading,
         stage::{PaintLook, Stage, camera::Camera, motion::Walk},
     },
-    ui::{assets::Icon, key, text::t},
+    ui::{assets::Icon, floating, key, text::t},
 };
 
 // The dots' spacing and radius, and the glow's; a longer route spaces them wider rather than draw more.
@@ -105,8 +105,12 @@ impl Stage {
             .child(styled_text(Text::Meta, words, cx).text_color(tk.color.text_2).whitespace_nowrap().mr(tk.u(1.)))
             .child(next)
             .child(stop);
-        let strip =
-            pop(cx).occlude().w(px(STRIP)).px(tk.u(3.)).py(tk.u(2.)).child(h_flex().gap(tk.u(3.)).items_center().child(name).child(way));
+        let strip = floating(cx)
+            .occlude()
+            .w(px(STRIP))
+            .px(tk.u(3.))
+            .py(tk.u(2.))
+            .child(h_flex().gap(tk.u(3.)).items_center().child(name).child(way));
         Some(div().absolute().bottom(px(MARGIN)).left_0().right_0().flex().justify_center().child(strip))
     }
 }

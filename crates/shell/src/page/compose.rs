@@ -149,7 +149,7 @@ impl Page {
             MapEvent::Tour => page.help.update(cx, |help, cx| help.map_tour(true, window, cx)),
             MapEvent::Download(region) => {
                 let limit = page.owners.resources.read(cx).limit();
-                map.update(cx, |map, cx| map.pin_media(region.as_deref(), limit, window, cx))
+                map.update(cx, |map, cx| map.pin_media(region.as_deref(), limit, cx))
             }
             // Over a game the map is a dock, and Escape's last step leaves the overlay.
             MapEvent::Close if page.owners.layer.read(cx).is_over() => page.owners.layer.read(cx).leave(),

@@ -11,7 +11,7 @@ use client::{
     media::preload::{Catalog, Include, Parallelism, Plan, Progress, same_media},
     storage::Paths,
 };
-use gpui_kit::{App, Context, SharedString, Task, Window};
+use gpui_kit::{App, Context, SharedString, Task};
 use model::Map;
 use rustc_hash::FxHashSet;
 use tweak_ui::widgets::MultiSelection;
@@ -131,7 +131,7 @@ fn selected_groups(parts: &[Vec<String>], ids: &[String]) -> Option<Vec<usize>> 
 
 impl DownloadView {
     /// A new draft for `region`, or the transfer under way, in the popover.
-    pub(in crate::map) fn open(&mut self, region: Option<&str>, limit: Option<u64>, window: &mut Window, cx: &mut Context<Self>) {
+    pub(in crate::map) fn open(&mut self, region: Option<&str>, limit: Option<u64>, cx: &mut Context<Self>) {
         if !self.transferring() {
             let Some((map, paths)) = self.board.read(cx).pin_media() else { return };
             let ids = region.map(str::to_owned);
@@ -139,30 +139,30 @@ impl DownloadView {
             draft.inspect(paths, cx);
             self.job = Some(Job { parallel: Arc::default(), phase: Phase::Draft(Box::new(draft)) });
         }
-        self.set_menu(Menu::Media, window, cx);
+        self.set_menu(Menu::Media, cx);
         cx.notify();
     }
 
     /// Drops the draft or the transfer, and closes its popover.
-    pub(in crate::map) fn clear(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(in crate::map) fn clear(&mut self, cx: &mut Context<Self>) {
         if self.job.take().is_none() {
             return;
         }
         if self.stage.read(cx).menu == Menu::Media {
-            self.set_menu(Menu::Closed, window, cx);
+            self.set_menu(Menu::Closed, cx);
         }
         cx.notify();
     }
 
     /// A fresher copy of the map: a draft keeps its picks.
-    pub(super) fn refresh(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some((map, paths)) = self.board.read(cx).pin_media() else { return self.clear(window, cx) };
+    pub(super) fn refresh(&mut self, cx: &mut Context<Self>) {
+        let Some((map, paths)) = self.board.read(cx).pin_media() else { return self.clear(cx) };
         let Some(draft) = self.draft() else { return };
         if same_media(&draft.map, &map) {
             draft.map = map;
             return;
         }
-        let Some(mut next) = Draft::new(map, draft.limit, &draft.pieces(), draft.include, cx) else { return self.clear(window, cx) };
+        let Some(mut next) = Draft::new(map, draft.limit, &draft.pieces(), draft.include, cx) else { return self.clear(cx) };
         next.inspect(paths, cx);
         *draft = next;
         cx.notify();
@@ -222,7 +222,7 @@ impl DownloadView {
         }
     }
 
-    pub(super) fn start(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn start(&mut self, cx: &mut Context<Self>) {
         let Some(job) = &mut self.job else { return };
         let Phase::Draft(draft) = &mut job.phase else { return };
         let Some((_, plan)) = &draft.ready else { return };
@@ -252,7 +252,7 @@ impl DownloadView {
             .await;
         });
         job.phase = Phase::Transfer { step, _work: work };
-        self.set_menu(Menu::Closed, window, cx);
+        self.set_menu(Menu::Closed, cx);
         cx.notify();
     }
 }

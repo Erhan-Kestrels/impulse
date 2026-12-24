@@ -126,11 +126,10 @@ pub struct Stage {
     beside: Option<AnyView>,
     // In the HUD's dock, where `beside` leads nowhere.
     docked: bool,
-    // The corner's buttons and menus.
-    corner_focus: FocusHandle,
     // THIS SPOT offers no other download meanwhile; the download's view tells it.
     transferring: bool,
-    spot_focus: FocusHandle,
+    // Where THIS SPOT was last, for its way back.
+    spot_at: Bounds<Pixels>,
     follow: bool,
     // The player as drawn, easing toward the board's fixes.
     player: Option<Walk>,
@@ -146,6 +145,8 @@ pub struct Stage {
 
 impl Stage {
     pub fn new(board: Entity<Board>, tile_dir: PathBuf, more: Entity<More>, beside: AnyView, cx: &mut Context<Self>) -> Self {
+        let stage = cx.weak_entity();
+        more.update(cx, |more, _| more.set_stage(stage));
         Self { more: Some(more), beside: Some(beside), ..Self::with(board, tile_dir, None, cx) }
     }
 
@@ -197,9 +198,8 @@ impl Stage {
             more: None,
             beside: None,
             docked: false,
-            corner_focus: cx.focus_handle(),
             transferring: false,
-            spot_focus: cx.focus_handle(),
+            spot_at: Bounds::default(),
             follow: false,
             player: None,
             goal: None,
@@ -312,6 +312,9 @@ impl Stage {
         // A gesture begun on another map ends with it.
         (self.shown, self.glide, self.brought, self.clock, self.drag) = (Shown::of(map), None, None, None, None);
         if first {
+            if self.menu == Menu::Layers {
+                self.menu = Menu::Closed;
+            }
             // The minimap's turn is the player's, never the big map's.
             let view = board.saved.view();
             let angle = if self.live.is_some() { 0. } else { view.angle };

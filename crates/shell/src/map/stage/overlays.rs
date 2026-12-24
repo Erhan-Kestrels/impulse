@@ -3,7 +3,8 @@
 
 use client::map::state::Look;
 use gpui_kit::{
-    AnyElement, App, ClickEvent, Context, Div, Hsla, IntoElement, Role as Aria, SharedString, Stateful, Transformation, Window,
+    AnyElement, App, ClickEvent, Context, Div, Entity, Hsla, IntoElement, Role as Aria, SharedString, Stateful, Transformation, Window,
+    base::Align,
     component::{h_flex, v_flex},
     div, img,
     prelude::*,
@@ -14,8 +15,8 @@ use model::Map;
 use tweak_ui::{
     Radius, Text, tokens,
     widgets::{
-        Anchor, Press, Side, Size, WithTip, anchor_if, control as kit_control, icon, menu_control, pop, radio_group, rule, switch, text,
-        tip,
+        Anchor, Popover, Press, Side, Size, WithTip, anchor_if, control as kit_control, icon, menu_control, popover, radio_group, rule,
+        switch, text, tip,
     },
 };
 
@@ -27,13 +28,14 @@ use crate::{
         board::Board,
         kind,
         markers::HEAD_ABOVE,
+        more::{More, WIDTH as MORE_WIDTH},
         picture::{fill, picture, stand_in},
         plain,
     },
     ui::{
         anchor,
         assets::Icon,
-        key,
+        floating, key,
         menu::menu_title,
         text::{failed, t, text as source_text, tf},
     },
@@ -56,10 +58,12 @@ pub(super) enum Menu {
 }
 
 impl Stage {
-    /// Escape: the corner's menu or THIS SPOT; false when neither was open.
+    /// Escape: the corner's menu or THIS SPOT; false when neither was open. The focus goes to the map: where it was is
+    /// drawn no more.
     pub fn close_top(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
         if self.menu != Menu::Closed {
-            self.set_menu(Menu::Closed, window, cx);
+            self.take_focus(window, cx);
+            self.set_menu(Menu::Closed, cx);
         } else if self.shown.target.is_some() {
             self.close_spot(window, cx);
         } else {
@@ -68,11 +72,9 @@ impl Stage {
         true
     }
 
-    /// A focus in THIS SPOT, a Tab's, goes back to the map with it.
+    /// The focus goes to the map before what its actions open takes it.
     pub(super) fn close_spot(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.spot_focus.contains_focused(window, cx) {
-            self.focus.focus(window, cx);
-        }
+        self.take_focus(window, cx);
         self.shown.target = None;
         cx.notify();
     }
@@ -87,17 +89,8 @@ impl Stage {
         }
     }
 
-    /// Opens `menu`, or closes it when it shows already.
-    fn toggle_menu(&mut self, menu: Menu, window: &mut Window, cx: &mut Context<Self>) {
-        self.set_menu(if self.menu == menu { Menu::Closed } else { menu }, window, cx);
-    }
-
-    /// One menu at a time, the right click one too. A menu going with the focus in the corner gives the focus to the
-    /// map, where Escape and the map's keys still reach.
-    pub(super) fn set_menu(&mut self, menu: Menu, window: &mut Window, cx: &mut Context<Self>) {
-        if self.menu != menu && self.menu != Menu::Closed && self.corner_focus.contains_focused(window, cx) {
-            self.focus.focus(window, cx);
-        }
+    /// One menu at a time, the right click one too.
+    pub(super) fn set_menu(&mut self, menu: Menu, cx: &mut Context<Self>) {
         if menu != Menu::Closed {
             self.shown.target = None;
         }
@@ -142,7 +135,7 @@ impl Stage {
                 (CHIP_WIDTH - 2., CHIP_PICTURE),
             )
         });
-        let chip = pop(cx)
+        let chip = floating(cx)
             .overflow_hidden()
             .absolute()
             .left(px(left as f32))
@@ -155,21 +148,10 @@ impl Stage {
         Some(chip.into_any_element())
     }
 
-    /// Bottom right: follow the player, zoom, layers and `⋯`, whose REFRESH stays while no map shows; the menu open
-    /// beside them. None on the minimap.
+    /// Bottom right: follow the player, zoom, layers and `⋯`, whose REFRESH stays while no map shows. None on the minimap.
     pub(super) fn corner(&self, map: Option<&Map>, board: &Board, cx: &Context<Self>) -> Option<impl IntoElement + use<>> {
         let more = self.more.as_ref()?;
         let tk = tokens(cx);
-        let menu = match (self.menu, map) {
-            (Menu::Layers, Some(map)) => Some(layers_menu(map, board, cx).into_any_element()),
-            (Menu::More, _) => Some(more.clone().into_any_element()),
-            _ => None,
-        };
-        // A short stage, a small MAP dock's, scrolls the menu rather than cutting its top; unpainted, it has no height.
-        let room = self.bounds.size.height - px(2. * MARGIN);
-        let menu = menu.map(|menu| {
-            div().id("map-corner-menu").occlude().when(room > px(0.), |scroll| scroll.max_h(room)).overflow_y_scroll().child(menu)
-        });
         let turned = self.turn.is_some() || self.camera.is_some_and(|camera| camera.angle() != 0.);
         let buttons = v_flex()
             .occlude()
@@ -177,18 +159,8 @@ impl Stage {
             .children(map.filter(|_| turned).map(|_| self.north_plate(cx)))
             .children(map.filter(|map| board.tracks(map)).map(|_| self.follow_plate(board, cx)))
             .children(map.map(|_| zoom_plate(cx)))
-            .child(self.menus_plate(map.is_some(), cx));
-        Some(
-            h_flex()
-                .when(self.menu != Menu::Media, |corner| corner.track_focus(&self.corner_focus))
-                .absolute()
-                .right(px(MARGIN))
-                .bottom(px(MARGIN))
-                .items_end()
-                .gap(tk.u(2.))
-                .children(menu)
-                .child(buttons),
-        )
+            .child(self.menus_plate(map, board, more, cx));
+        Some(buttons.absolute().right(px(MARGIN)).bottom(px(MARGIN)))
     }
 
     /// Where the trainer places the player: off, saying why, until there is a player to follow.
@@ -217,19 +189,36 @@ impl Stage {
         plate(false, vec![(north, hint, None)], cx)
     }
 
-    /// Layers, while a map shows, and `⋯`.
-    fn menus_plate(&self, mapped: bool, cx: &Context<Self>) -> Div {
-        let button = |id, label, glyph, menu, corner, target| {
-            let (name, open) = (t(cx, label), self.menu == menu);
-            let button = control(id, name.clone(), glyph, open, corner, cx)
-                .aria_expanded(open)
-                .on_press(cx.listener(move |stage, _, window, cx| stage.toggle_menu(menu, window, cx)));
-            (button, name, Some(target))
-        };
-        let layers = mapped.then(|| button("map-layers", key::MAP_LAYERS, Icon::Layers, Menu::Layers, Corner::Top, anchor::MAP_LAYERS));
-        let corner = if mapped { Corner::Bottom } else { Corner::All };
-        let more = button("map-more", key::MAP_MORE, Icon::More, Menu::More, corner, anchor::MAP_MORE);
+    /// Layers, while a map shows, and `⋯`, each with its menu.
+    fn menus_plate(&self, map: Option<&Map>, board: &Board, more: &Entity<More>, cx: &Context<Self>) -> Div {
+        let layers = map.map(|map| {
+            let shown = (self.menu == Menu::Layers).then(|| layers_menu(map, board, cx));
+            let button = control("map-layers", t(cx, key::MAP_LAYERS), Icon::Layers, self.menu == Menu::Layers, Corner::Top, cx);
+            let menu = self.menu(Menu::Layers, key::MAP_LAYERS, button, div().children(shown), cx);
+            (menu.width(px(LAYERS_WIDTH)), t(cx, key::MAP_LAYERS), Some(anchor::MAP_LAYERS))
+        });
+        let corner = if map.is_some() { Corner::Bottom } else { Corner::All };
+        let button = control("map-more", t(cx, key::MAP_MORE), Icon::More, self.menu == Menu::More, corner, cx);
+        let more = self.menu(Menu::More, key::MAP_MORE, button, more.clone(), cx);
+        let more = (more.width(px(MORE_WIDTH)), t(cx, key::MAP_MORE), Some(anchor::MAP_MORE));
         plate(matches!(self.menu, Menu::Layers | Menu::More), layers.into_iter().chain([more]).collect(), cx)
+    }
+
+    /// `menu` beside its button.
+    fn menu(&self, menu: Menu, name: Key, button: Stateful<Div>, content: impl IntoElement + 'static, cx: &Context<Self>) -> Popover {
+        let (open, stage) = (self.menu == menu, cx.weak_entity());
+        popover(t(cx, name), button, move |_, _, _| content)
+            .open(open)
+            .on_open_change(move |open, window, cx| {
+                _ = stage.update(cx, |stage, cx| {
+                    // Not the button's: from there the map's keys do not reach it.
+                    stage.take_focus(window, cx);
+                    stage.set_menu(if open { menu } else { Menu::Closed }, cx);
+                });
+            })
+            .side(Side::Left)
+            .align(Align::End)
+            .tight()
     }
 
     /// Where the player is, and what went wrong last.
@@ -303,11 +292,7 @@ fn layers_menu(map: &Map, board: &Board, cx: &Context<Stage>) -> Div {
         let sets = radio_group("map-style", t(cx, key::MAP_STYLE), names, view.tile_set_of(map).0, pick).px(tk.u(2.5)).pb(tk.u(1.5));
         v_flex().child(title(key::MAP_STYLE)).child(sets).child(rule(cx))
     });
-    pop(cx)
-        .w(px(LAYERS_WIDTH))
-        .p(tk.u(1.))
-        .flex()
-        .flex_col()
+    v_flex()
         .children(style)
         .child(title(key::MAP_SHOW_ON_MAP))
         .when(!map.labels.is_empty(), |menu| menu.child(layer(0, key::MAP_LAYER_LABELS, |look| &mut look.labels)))
@@ -358,10 +343,13 @@ fn turned_control(id: &'static str, name: SharedString, glyph: Icon, on: bool, c
 
 /// One panel for its buttons, a hairline between them: a panel each would be a glass each, seamed where they meet. Each
 /// button's tip opens toward the map; a tour finds one by its anchor.
-fn plate(on: bool, buttons: Vec<(Stateful<Div>, SharedString, Option<Anchor>)>, cx: &App) -> Div {
+fn plate<E>(on: bool, buttons: Vec<(E, SharedString, Option<Anchor>)>, cx: &App) -> Div
+where
+    E: StatefulInteractiveElement + Styled + IntoElement,
+{
     let tk = tokens(cx);
     let hairline = tk.material.pop.stroke;
-    pop(cx)
+    floating(cx)
         .rounded(tk.radius(Radius::Base))
         .when(on, |el| el.border_color(tk.color.accent.edge))
         .w(px(BUTTON))

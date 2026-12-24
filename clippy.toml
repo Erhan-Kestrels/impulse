@@ -2,3 +2,9 @@ allow-unwrap-in-tests = true
 allow-expect-in-tests = true
 allow-print-in-tests = true
 allow-dbg-in-tests = true
+disallowed-methods = [
+    { path = "tweak_ui::widgets::pop", reason = "a popup's look with no motion, focus or dismissal: `popover`, a menu or a dialog of the kit, or `ui::floating` for a card that stays" },
+    { path = "gpui_component::scroll::ScrollableElement::overflow_y_scrollbar", reason = "takes the wheel itself, so it does not glide: `scroll_area` of the kit" },
+    { path = "gpui_component::scroll::ScrollableElement::overflow_x_scrollbar", reason = "takes the wheel itself, so it does not glide" },
+    { path = "gpui_component::scroll::ScrollableElement::overflow_scrollbar", reason = "takes the wheel itself, so it does not glide" },
+]

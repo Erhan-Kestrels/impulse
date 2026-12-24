@@ -121,7 +121,7 @@ impl Stage {
     fn pressed(&mut self, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         self.focus.focus(window, cx);
         self.shown.target = None;
-        self.set_menu(Menu::Closed, window, cx);
+        self.set_menu(Menu::Closed, cx);
         let pixel = self.pixel(event.position);
         // Even right after a click on it: Alt on a user's pin moves it.
         let moving = self.camera.filter(|_| event.modifiers.alt).and_then(|camera| {
@@ -145,13 +145,13 @@ impl Stage {
     fn pressed_middle(&mut self, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         self.focus.focus(window, cx);
         self.shown.target = None;
-        self.set_menu(Menu::Closed, window, cx);
+        self.set_menu(Menu::Closed, cx);
         self.drag = Some(Drag { button: MouseButton::Middle, last: event.position, moved: false, grip: Grip::Turn });
         cx.notify();
     }
 
     /// On a pin: found or not. On the user's own: its card. Elsewhere: a menu.
-    fn pressed_right(&mut self, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+    fn pressed_right(&mut self, event: &MouseDownEvent, _: &mut Window, cx: &mut Context<Self>) {
         let (Some(camera), Some(map)) = (self.camera, self.map(cx)) else { return };
         let pixel = self.pixel(event.position);
         if let Some(mark) = self.hit_mark(&camera, pixel, cx) {
@@ -161,7 +161,7 @@ impl Stage {
             Some(marker) if marker.count == 1 => self.board.update(cx, |board, cx| board.toggle_found(&Place::Map(marker.pin), cx)),
             Some(_) => {}
             None => {
-                self.set_menu(Menu::Closed, window, cx);
+                self.set_menu(Menu::Closed, cx);
                 let at = camera.to_plane(pixel, self.size());
                 let region = self
                     .region_at(&map, camera, at, cx)

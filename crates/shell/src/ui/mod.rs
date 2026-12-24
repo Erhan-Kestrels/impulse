@@ -6,7 +6,7 @@ use std::rc::Rc;
 use gpui_kit::{App, Context, Div, ElementId, Entity, Global, ParentElement, SharedString, Stateful, Styled, Window, px};
 use tweak_ui::{
     Role, Text, tokens,
-    widgets::{Size, Toast, Toasts, Variant, badge, eyebrow, panel, pressable, text},
+    widgets::{Size, Toast, Toasts, Variant, badge, eyebrow, panel, pop, pressable, text},
 };
 
 pub mod anchor;
@@ -82,6 +82,12 @@ pub fn section_head(name: i18n::Key, count: usize, cx: &App) -> Div {
         .child(eyebrow(text::t(cx, name), cx))
         .child(badge(count.to_string(), Role::Neutral).small())
         .child(gpui_kit::div().flex_1())
+}
+
+/// A card that stays over the map or the game. What opens and closes is the kit's `popover`: `pop` is only its look.
+#[expect(clippy::disallowed_methods, reason = "the one card that takes the look alone")]
+pub fn floating(cx: &App) -> Div {
+    pop(cx)
 }
 
 /// A pane's centred notice: a tag, a title and a line under it.

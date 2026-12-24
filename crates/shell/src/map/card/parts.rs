@@ -12,7 +12,7 @@ use i18n::Key;
 use model::Map;
 use tweak_ui::{
     Radius, Role, Text, tokens,
-    widgets::{Press, Size, Variant, WithTip, checkbox, clipped, icon, icon_button, keycap, pop, pressable, text, tip},
+    widgets::{Press, Size, Variant, WithTip, checkbox, clipped, icon, icon_button, keycap, pressable, text, tip},
 };
 
 use super::Card;
@@ -21,7 +21,7 @@ use crate::{
         CARD_WIDTH, CONTROLS, MARGIN,
         board::{Board, Place},
     },
-    ui::{assets::Icon, key, pressed_again, text::t},
+    ui::{assets::Icon, floating, key, pressed_again, text::t},
 };
 
 const BADGE: f32 = 40.;
@@ -44,7 +44,7 @@ impl Card {
         let tk = tokens(cx);
         let body = div().id("card-body").flex_shrink_1().min_h_0().overflow_y_scroll().flex().flex_col().gap(tk.u(3.)).pb(tk.u(3.5));
         let foot = foot.flex_none().px(tk.u(3.5)).py(tk.u(2.5)).border_t_1().border_color(tk.color.stroke_2);
-        pop(cx)
+        floating(cx)
             .id(id)
             .occlude()
             .absolute()

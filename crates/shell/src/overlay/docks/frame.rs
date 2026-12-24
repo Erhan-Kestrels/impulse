@@ -7,14 +7,14 @@ use gpui_kit::{
 };
 use tweak_ui::{
     Radius, Text, tokens,
-    widgets::{Press, WithTip, control, icon, icon_button, pop, text},
+    widgets::{Press, WithTip, control, icon, icon_button, text},
 };
 
 use super::{
     Docks, Spec,
     tweaks::{Tweaks, cog},
 };
-use crate::ui::{assets::Icon, key, text::t};
+use crate::ui::{assets::Icon, floating, key, text::t};
 
 pub(super) const HEADER: f32 = 32.;
 const GRIP: f32 = 14.;
@@ -59,7 +59,7 @@ pub fn frame(docks: &Entity<Docks>, docked: Vec<Docked>, window: &Window, cx: &A
                 header_button("full", t(cx, name), glyph, cx)
                     .on_press(move |_, _, cx| docks.update(cx, |docks, cx| docks.toggle_full(spec, cx)))
             });
-            pop(cx)
+            floating(cx)
                 .id(spec.id)
                 .occlude()
                 .absolute()
