@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { TwButton } from '@tweak/ui';
-import { computed, ref, watch } from 'vue';
+import { computed, ref, shallowRef, watch } from 'vue';
 
 import type { Game } from '@/api';
 import { useT } from '@/i18n/texts';
@@ -15,7 +15,8 @@ const current = computed(() => props.run?.game === props.game.game ? props.run :
 const stoppable = computed(() => isRunning(current.value, props.game));
 const cancel = computed(() => current.value?.state === 'starting');
 const confirming = ref(false);
-let asked: number | undefined;
+// Kept past the answer: the dialog is still on its way out.
+const asked = shallowRef<Run>();
 watch([current, () => props.online], () => { confirming.value = false; });
 
 function act(): void {
@@ -24,14 +25,15 @@ function act(): void {
     hapticTap();
     if (stoppable.value && run.run !== null) send({ type: 'stop', run: run.run });
     else if (run.conflict) {
-        asked = run.sheet;
+        asked.value = run;
         confirming.value = true;
     } else send({ type: 'start', sheet: run.sheet, acknowledged: false });
 }
 
 function confirm(): void {
-    if (confirming.value && asked !== undefined && asked === current.value?.sheet && props.online)
-        send({ type: 'start', sheet: asked, acknowledged: true });
+    const sheet = asked.value?.sheet;
+    if (confirming.value && sheet !== undefined && sheet === current.value?.sheet && props.online)
+        send({ type: 'start', sheet, acknowledged: true });
 }
 </script>
 
@@ -64,6 +66,6 @@ function confirm(): void {
         :aria-label="game.live ? t('panel-run-attach') : t('panel-game-start')"
         :disabled="!online || !current || game.blocked !== null"
         @click="act" />
-    <ConfirmDialog v-if="confirming && current?.conflict" v-model:open="confirming" :title="current.conflict.title"
-        :description="current.conflict.body" :confirm="current.conflict.confirm" @confirm="confirm" />
+    <ConfirmDialog v-if="asked?.conflict" v-model:open="confirming" :title="asked.conflict.title"
+        :description="asked.conflict.body" :confirm="asked.conflict.confirm" @confirm="confirm" />
 </template>

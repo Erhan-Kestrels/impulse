@@ -47,6 +47,6 @@ watch([run, teleport, missingHeight], () => { confirming.value = false; });
             <TwButton v-if="player?.tracks" wrap :disabled="busy || run === null" :loading="waiting === 'track' || waiting === 'stop'" :variant="tracked ? 'soft' : 'outline'" :tone="tracked ? 'accent' : 'neutral'" :aria-pressed="tracked" :label="tracked ? t('panel-map-stop') : t('panel-map-track')" @click="track" />
             <TwButton v-if="teleport" wrap :disabled="busy || run === null || missingHeight" :loading="waiting === 'teleport'" tone="accent" :label="t('panel-map-teleport')" @click="ask" />
         </div>
-        <ConfirmDialog v-if="confirming" v-model:open="confirming" :title="t('panel-map-teleport-confirm', { name })" :description="''" :confirm="t('panel-map-teleport')" @confirm="confirm" />
+        <ConfirmDialog v-model:open="confirming" :title="t('panel-map-teleport-confirm', { name })" :description="''" :confirm="t('panel-map-teleport')" @confirm="confirm" />
     </footer>
 </template>

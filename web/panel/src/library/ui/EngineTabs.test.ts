@@ -73,10 +73,11 @@ it('drops a pending confirmation when another tab replaces the sheet', async () 
         global: { stubs: { ConfirmDialog: true } },
     });
     await view.get('button').trigger('click');
-    const old = view.getComponent(ConfirmDialog);
+    const dialog = view.getComponent(ConfirmDialog);
+    expect(dialog.props('open')).toBe(true);
     await view.setProps({ run: { ...join, sheet: 7 } });
-    expect(view.findComponent(ConfirmDialog).exists()).toBe(false);
-    old.vm.$emit('confirm');
+    expect(dialog.props('open')).toBe(false);
+    dialog.vm.$emit('confirm');
     expect(send).not.toHaveBeenCalled();
     view.unmount();
 });
