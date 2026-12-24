@@ -7,7 +7,7 @@ use client::{
     profile::ModLayout,
     trainer::{Line, Listing, Sheet},
 };
-use gpui_kit::{App, Context, ElementId, SharedString, Window, prelude::*, px};
+use gpui_kit::{App, Context, ElementId, SharedString, Window, canvas, prelude::*, px};
 use tweak_ui::{
     tokens,
     widgets::{MeasuredRows, Row, Rows},
@@ -279,19 +279,11 @@ impl CheatList {
                     trail,
                 };
                 let row = self.cheat_row(&draw, *index, level + depth, label, cx);
-                let row = self.row_menu(*index, row, printed.rows[*index].name.clone(), cx);
-                if self.reveal == Some(*index) {
-                    self.reveal = None;
-                    return gpui_kit::div()
-                        .child(row)
-                        .on_children_prepainted(|bounds, window, _| {
-                            if let Some(target) = bounds.first() {
-                                window.request_autoscroll(*target);
-                            }
-                        })
-                        .into();
-                }
-                row.into()
+                // Asked from inside the row: a box around it would take its hairline and make it a pixel taller.
+                let reveal = self.reveal.take_if(|at| *at == *index);
+                let ask = reveal.map(|_| canvas(|bounds, window, _| window.request_autoscroll(bounds), |_, _, _, _| ()));
+                let row = row.children(ask.map(|ask| ask.absolute().inset_0()));
+                self.row_menu(*index, row, printed.rows[*index].name.clone(), cx).into()
             }
         }
     }
