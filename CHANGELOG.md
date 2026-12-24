@@ -18,6 +18,7 @@ The newest entry must match the version in `Cargo.toml`. A `-pre` build reads th
 - Menus, windows, the map and the menus in it flow out of what you press, and back into it.
 - The mark on tabs, switches and options glides to your pick.
 - Settings pages, trainers and tables, and games slide into one another.
+- A new version no longer opens a window at start. It waits in the status bar and installs when you quit; click it to restart right away.
 
 ### Fixes
 

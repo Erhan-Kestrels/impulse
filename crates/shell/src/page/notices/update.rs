@@ -68,11 +68,12 @@ impl UpdateNotice {
     /// Opens what is due unasked, once nothing comes before it.
     fn sync(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.mode.is_none() && !self.blocked(cx) {
-            match self.updates.read(cx).due() {
-                Some(mode) => return self.offer(mode, window, cx),
-                // The sign-in's notice may yet come.
-                None if !self.signed_out.read(cx).pending(cx) => cx.emit(Settled),
-                None => {}
+            if self.updates.read(cx).is_news() {
+                return self.offer(Mode::New, window, cx);
+            }
+            // The sign-in's notice may yet come.
+            if !self.signed_out.read(cx).pending(cx) {
+                cx.emit(Settled);
             }
         }
         self.follow(window, cx);
@@ -80,7 +81,9 @@ impl UpdateNotice {
 
     fn offer(&mut self, mode: Mode, window: &mut Window, cx: &mut Context<Self>) {
         (self.mode, self.drawn) = (Some(mode), mode);
-        self.updates.update(cx, |updates, _| updates.acknowledge(mode));
+        if mode == Mode::New {
+            self.updates.update(cx, |updates, _| updates.seen());
+        }
         self.follow(window, cx);
     }
 
@@ -148,7 +151,12 @@ impl Render for UpdateNotice {
                 markdown(("update-notes", mode as usize), notes, cx).on_link_click(|url, _, _, cx| open_web(url, cx)).into_any_element()
             }
         };
-        let busy = matches!(status, Status::Ready(_)) && !updates.can_restart(cx);
+        let trouble = match status {
+            Status::Ready(_) if !updates.can_restart(cx) => Some(key::UPDATE_BUSY),
+            Status::InstallFailed(_) => Some(key::UPDATE_INSTALL_FAILED),
+            _ => None,
+        }
+        .filter(|_| mode == Mode::Available);
         v_flex()
             .flex_1()
             .min_h_0()
@@ -156,8 +164,8 @@ impl Render for UpdateNotice {
                 body.child(text(Text::Meta, route, cx).text_color(tk.color.accent.ink).px(tk.u(5.)).pt(tk.u(3.5)))
             })
             .child(scroll_area("update-notes").flex_1().max_h(px(420.)).child(div().px(tk.u(5.)).py(tk.u(3.5)).child(notes)))
-            .when(busy, |body| {
-                body.child(text(Text::Meta, t(cx, key::UPDATE_BUSY), cx).text_color(tk.color.warning.ink).px(tk.u(5.)).pb(tk.u(2.5)))
+            .when_some(trouble, |body, trouble| {
+                body.child(text(Text::Meta, t(cx, trouble), cx).text_color(tk.color.warning.ink).px(tk.u(5.)).pb(tk.u(2.5)))
             })
             .child(h_flex().justify_end().gap(tk.u(2.5)).p(tk.u(5.)).pt(tk.u(1.5)).children(self.buttons(mode, &status, cx)))
     }
@@ -173,13 +181,7 @@ impl UpdateNotice {
         if mode != Mode::Available {
             return vec![close(key::UPDATE_CLOSE)];
         }
-        let skip = button("update-skip", t(cx, key::UPDATE_SKIP), Variant::Outline, Role::Neutral, Size::Md, cx).on_press(cx.listener(
-            |notice, _, window, cx| {
-                notice.updates.update(cx, |updates, cx| updates.skip(cx));
-                notice.close(window, cx);
-            },
-        ));
-        let mut buttons = vec![skip, close(key::UPDATE_LATER)];
+        let mut buttons = vec![close(key::UPDATE_LATER)];
         match status {
             Status::Downloading(_) => buttons.push(
                 button("update-wait", t(cx, key::UPDATE_CHIP_DOWNLOADING), Variant::Outline, Role::Neutral, Size::Md, cx)
@@ -188,6 +190,10 @@ impl UpdateNotice {
             Status::Ready(_) if self.updates.read(cx).can_restart(cx) => buttons.push(
                 button("update-restart", t(cx, key::UPDATE_RESTART), Variant::Solid, Role::Accent, Size::Md, cx)
                     .on_press(cx.listener(|notice, _, _, cx| notice.updates.update(cx, |updates, cx| updates.restart(cx)))),
+            ),
+            Status::InstallFailed(_) => buttons.push(
+                button("update-again", t(cx, key::UPDATE_CHECK), Variant::Solid, Role::Accent, Size::Md, cx)
+                    .on_press(cx.listener(|notice, _, _, cx| notice.updates.update(cx, |updates, cx| updates.check(cx)))),
             ),
             _ => {}
         }

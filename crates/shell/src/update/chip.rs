@@ -1,36 +1,55 @@
-//! The status bar's mark that an update is on its way or waiting.
+//! The status bar's mark that an update waits for a restart, and the question a click asks.
 
-use gpui_kit::{App, Entity, IntoElement, div, prelude::*, px};
+use gpui_kit::{App, Entity, IntoElement, Window, div, prelude::*, px};
 use i18n::Arg;
 use tweak_ui::{
-    Text, tokens,
-    widgets::{Press, text},
+    Role, Text, tokens,
+    widgets::{Press, Size, Variant, button, dialog, text},
 };
 
 use super::{Mode, Status, Updates};
 use crate::ui::{
+    dialog::{card, message, show},
     key, status_button,
     text::{t, tf},
 };
 
-/// `None` while there is nothing to say; a click opens the offer's notes.
+/// `None` until a release is fetched, or could not be: before that there is nothing to do about it.
 pub fn chip(updates: &Entity<Updates>, cx: &App) -> Option<impl IntoElement> {
-    if !updates.read(cx).announces() {
-        return None;
-    }
-    let label = match updates.read(cx).status() {
-        Status::Available(version) => tf(cx, key::UPDATE_CHIP_AVAILABLE, &[("version", Arg::Str(&version.to_string()))]),
-        Status::Downloading(_) => t(cx, key::UPDATE_CHIP_DOWNLOADING),
-        Status::Ready(_) => t(cx, key::UPDATE_CHIP_READY),
+    let (version, ready) = match updates.read(cx).status() {
+        Status::Ready(version) => (version.to_string(), true),
+        Status::InstallFailed(version) => (version.to_string(), false),
         _ => return None,
     };
+    let label = tf(cx, key::UPDATE_CHIP_AVAILABLE, &[("version", Arg::Str(&version))]);
     let tk = tokens(cx);
     let updates = updates.clone();
     Some(
         status_button("update-chip", label.clone(), cx)
             .gap(tk.u(2.))
-            .on_press(move |_, _, cx| updates.update(cx, |updates, cx| updates.present(Mode::Available, cx)))
+            .on_press(move |_, window, cx| match ready {
+                true => ask(updates.clone(), &version, window, cx),
+                false => updates.update(cx, |updates, cx| updates.present(Mode::Available, cx)),
+            })
             .child(div().size(px(7.)).flex_none().bg(tk.color.accent.base))
             .child(text(Text::Meta, label, cx).text_color(tk.color.accent.ink)),
     )
+}
+
+/// Restart now, or leave it to the quit; a live trainer leaves only the quit.
+fn ask(updates: Entity<Updates>, version: &str, window: &mut Window, cx: &mut App) {
+    let title = tf(cx, key::UPDATE_ASK_TITLE, &[("version", Arg::Str(version))]);
+    let asked = dialog(title.clone(), move |handle, _, cx| {
+        let free = updates.read(cx).can_restart(cx);
+        let (later, updates) = (handle.clone(), updates.clone());
+        let buttons = [
+            button("update-later", t(cx, key::UPDATE_LATER), Variant::Outline, Role::Neutral, Size::Md, cx)
+                .on_press(move |_, window, cx| later.close(window, cx)),
+            button("update-restart", t(cx, key::UPDATE_RESTART), Variant::Solid, Role::Accent, Size::Md, cx)
+                .on_press_unless(!free, move |_, _, cx| updates.update(cx, |updates, cx| updates.restart(cx))),
+        ];
+        let words = t(cx, if free { key::UPDATE_ASK } else { key::UPDATE_BUSY });
+        card(title.clone(), Some(handle), message(words, buttons, cx), cx)
+    });
+    show(asked, window, cx);
 }
