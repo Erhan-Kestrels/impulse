@@ -429,18 +429,42 @@ cheats-menu-reset-filters = Show all categories
 cheats-reset-hotkeys-ask = Every key you bound for { $name } goes back to the trainer's own.
 cheats-menu-unset-hotkeys = Unset all hotkeys
 cheats-unset-hotkeys-ask = No key of { $name } stays bound, the trainer's own neither.
-cheats-collections-empty = No collections: turn mods on, then press +
-cheats-collect-tip = Keeps the mods that are on now as a collection.
+cheats-collection-empty = Empty: right-click a mod to add it, or press Edit
 cheats-edit = Edit
 cheats-delete = Delete
 cheats-name-field = name
 cheats-cancel = Cancel
 cheats-name = Name
 cheats-icon = Icon
-# Optional selector: $count
-cheats-collection-mods = { $mods } mods
-cheats-edit-collection = Edit collection
+cheats-color = Color
+cheats-look = Color and icon
+cheats-create = Create
+cheats-collect-live = { $count ->
+    [one] Add the mod that is on
+   *[other] Add the { $count } mods that are on
+}
+cheats-collection-with = { $count ->
+    [one] With { $count } mod
+   *[other] With { $count } mods
+}
+cheats-edited = { $count ->
+    [one] { $count } mod · game unchanged
+   *[other] { $count } mods · game unchanged
+}
+cheats-take = Take from the game
+cheats-take-tip = The mods that are on now, with their values
+cheats-done = Done
+cheats-only-shown = only shown
+cheats-activate = Activate
+cheats-turn-off = Turn off
+cheats-start-first = Start the game first
+cheats-delete-collection = Delete collection
+cheats-delete-collection-ask = Delete { $name }? Its mods stay as they are.
+cheats-collections = Collections
+cheats-several = { $name } ({ $count })
+cheats-leave = Remove from { $name }
 cheats-new-collection = New collection
+cheats-new-collection-of = New collection…
 cheats-pin = Pin
 cheats-unpin = Unpin
 cheats-waits = Turn on { $name } first

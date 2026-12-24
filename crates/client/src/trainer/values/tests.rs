@@ -55,7 +55,7 @@ fn a_kept_mod_comes_back_and_goes_with_what_waits_for_it() {
     let kept: Values = sheet.cheats().iter().map(|cheat| (cheat.id.clone(), 1.)).collect();
     let without = |index: usize| {
         let mut kept = kept.clone();
-        sheet.unsave(index, &mut kept);
+        sheet.unsave(&[index], &mut kept);
         kept.into_keys().collect::<Vec<_>>()
     };
     let back = |ids: &[&str]| {
@@ -149,7 +149,7 @@ fn actions_and_shared_targets_are_manual_even_in_old_profiles() {
     let saved = sheet.cheats().iter().map(|c| (c.id.clone(), 2.)).collect();
     assert!(!sheet.can_save() && sheet.left().is_empty());
     assert!(sheet.live_values().is_empty() && sheet.rest(&saved).is_empty());
-    assert!(sheet.changes(&saved).is_empty() && !sheet.holds(&saved));
+    assert!(sheet.changes(&saved).is_empty());
     assert!(sheet.restorable(&saved).is_empty());
 }
 

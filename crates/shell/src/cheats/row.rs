@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use client::{profile::ModLayout, trainer::Sheet};
 use gpui_kit::{
-    Context, Div, Hsla, IntoElement, SharedString, Stateful,
+    ClickEvent, Context, Div, Hsla, IntoElement, MouseButton, MouseDownEvent, SharedString, Stateful,
     component::{h_flex, v_flex},
     div,
     prelude::*,
@@ -13,10 +13,10 @@ use gpui_kit::{
 use i18n::Arg;
 use tweak_ui::{
     Role, Text, tokens,
-    widgets::{Press, Rows, Size, Variant, WithTip, anchor, badge, clipped, icon, icon_button, indent, pressable, text, tip},
+    widgets::{Press, Rows, Size, Variant, WithTip, anchor, badge, checkbox, clipped, icon, icon_button, indent, pressable, text, tip},
 };
 
-use super::{CheatList, Printed, controls::column, printed::Bindings, view::View};
+use super::{CheatList, Printed, collections::marks::own_press, controls::column, printed::Bindings, view::View};
 use crate::{
     run::Readout,
     ui::{
@@ -35,10 +35,14 @@ pub(super) struct Draw<'a> {
     pub first_cap: bool,
     /// The Save switch is on.
     pub saves: bool,
-    /// What comes back at the next start, while nothing runs.
-    pub saved: &'a HashMap<usize, (f64, SharedString)>,
+    /// Values shown in place of the game's (`Shown::kept`).
+    pub kept: &'a HashMap<usize, f64>,
+    /// The collections of a row (`Shown::members`).
+    pub members: &'a HashMap<usize, Vec<u32>>,
     /// On the Saved tab.
     pub leaves: bool,
+    /// Its collection is edited: a member's value is set, not the game's.
+    pub editing: bool,
     pub game: Option<&'a Readout>,
     pub view: View,
     pub trail: Option<SharedString>,
@@ -52,14 +56,14 @@ impl Draw<'_> {
         self.view.size()
     }
 
-    /// The saved value, else the game's own report or the sheet's.
+    /// The kept value, else the game's own report or the sheet's.
     pub fn value(&self, index: usize) -> f64 {
-        let saved = self.saved.get(&index).map(|saved| saved.0);
-        saved.unwrap_or_else(|| self.sheet.current(index, self.game.and_then(|game| game.value(index))))
+        let kept = self.kept.get(&index).copied();
+        kept.unwrap_or_else(|| self.sheet.current(index, self.game.and_then(|game| game.value(index))))
     }
 
     pub fn on(&self, index: usize) -> bool {
-        (self.live || self.saved.contains_key(&index)) && self.value(index) != 0.
+        (self.live || self.kept.contains_key(&index)) && self.value(index) != 0.
     }
 }
 
@@ -79,7 +83,8 @@ impl CheatList {
         let row = &printed.rows[index];
         let live = draw.live && sheet.lit(index);
         let unsupported = sheet.unsupported(index);
-        let blocked = unsupported || sheet.waits(index);
+        let member = draw.editing && self.edited(cx).is_some_and(|collection| sheet.has_row(index, collection));
+        let blocked = unsupported || if draw.editing { !member } else { sheet.waits(index) };
         let settable = draw.live && !blocked;
         let ink = if live || sheet.branch(index).is_some() && !blocked {
             tk.color.text_1
@@ -88,7 +93,7 @@ impl CheatList {
         } else {
             tk.color.text_2
         };
-        let selected = self.selected_row() == Some(index);
+        let selected = self.is_picked(index);
         let runs = self.runs.read(cx);
         let refused = draw
             .live
@@ -100,8 +105,8 @@ impl CheatList {
         {
             name = name.child(clipped(("trail", index), Text::Hint, trail.clone()).min_w_0().text_color(tk.color.text_3));
         }
-        let report = self.report(draw, index, cx);
-        let actions = if unsupported { None } else { self.actions_button(draw, index, cx) };
+        let report = if draw.editing { None } else { self.report(draw, index, cx) };
+        let actions = if unsupported || draw.editing { None } else { self.actions_button(draw, index, cx) };
         let depth = if draw.trail.is_some() { 0 } else { view.indent(level + usize::from(!draw.list())) };
         let face = h_flex()
             .id(("cheat", index))
@@ -110,9 +115,20 @@ impl CheatList {
             .flex_none()
             .min_h(px(view.pitch(cx)))
             .px(px(view.inset()))
+            .on_mouse_down(
+                MouseButton::Left,
+                self.action(cx, move |list, event: &MouseDownEvent, window, cx| {
+                    // A control under the pointer took the press, and the focus with it.
+                    if !window.default_prevented() {
+                        window.prevent_default();
+                        list.press_row(index, event.modifiers, window, cx);
+                    }
+                }),
+            )
+            .when(self.cursor() == Some(index), |face| face.track_focus(&self.tree_focus))
             .map(|face| {
                 if selected {
-                    face.track_focus(&self.tree_focus).bg(tk.color.selected).when(!draw.list(), |face| {
+                    face.bg(tk.color.selected).when(!draw.list(), |face| {
                         face.child(div().absolute().left_0().top_0().bottom_0().w(px(2.)).bg(tk.color.accent.ink))
                     })
                 } else if live {
@@ -128,7 +144,12 @@ impl CheatList {
                     .border_1()
                     .border_color(tk.color.stroke_2)
                     .when(live, |mark| mark.bg(tk.color.accent.base).border_color(tk.color.accent.base));
-                face.pl(px(view.inset()) + indent(depth, cx)).child(square.mr(tk.u(2.)))
+                face.pl(px(view.inset()) + indent(depth, cx)).when(!draw.editing, |face| face.child(square.mr(tk.u(2.))))
+            })
+            .when(draw.editing && !unsupported, |face| {
+                let check = checkbox(("member", index), row.name.clone(), member, cx)
+                    .on_press(self.action(cx, move |list, _, _, cx| list.toggle_member(index, cx)));
+                face.child(own_press(div().flex_none().mr(tk.u(2.)).child(check)))
             })
             .when_some(number, |face, number| {
                 let ink = if live { tk.color.accent.ink } else { tk.color.text_3 };
@@ -148,6 +169,8 @@ impl CheatList {
         let value = h_flex().min_w(px(column(printed, tk, draw.size()))).flex_none().justify_end();
         face.child(body.child(if unsupported {
             value.child(badge(t(cx, key::CHEATS_UNSUPPORTED), Role::Neutral).small().outline(None))
+        } else if draw.editing {
+            own_press(value).children(member.then(|| self.member_value(draw, index, cx)))
         } else if draw.leaves {
             value.child(self.saved_value(draw, index, cx))
         } else {
@@ -189,7 +212,7 @@ impl CheatList {
             .justify_start()
             .no_hover()
             .child(title)
-            .on_press(self.action(cx, move |list, _, window, cx| list.pick_row(index, window, cx)));
+            .on_press(self.action(cx, move |list, event: &ClickEvent, window, cx| list.press_name(index, event.modifiers(), window, cx)));
         line = line.child(name).children(after);
         // Beside the name and never shrunk, so the name is cut before it.
         let note = if refused.is_some() { tk.color.warning.ink } else { tk.color.text_3 };
@@ -198,6 +221,7 @@ impl CheatList {
             line = line.child(div().id(("refused", index)).flex_none().child(badge).tip(tip(why)));
         }
         if !sheet.unsupported(index)
+            && !draw.editing
             && sheet.waits(index)
             && let Some(parent) = sheet.parent(index)
         {
@@ -224,13 +248,17 @@ impl CheatList {
             line = line.child(clipped(("trail", index), Text::Hint, trail.clone()).min_w_0().text_color(tk.color.text_3));
         }
         line = line.child(div().flex_1());
-        if sheet.pinnable(index) {
+        if sheet.pinnable(index) && !draw.editing {
             line = line.child(self.pin(sheet, index, cx));
         }
-        if let Some(at) = row.freeze {
-            line = h_flex().min_w_0().gap(tk.u(1.)).child(line.flex_1()).child(self.freeze(draw, at, cx));
+        let marks = self.marks(draw, index, cx);
+        let freeze = row.freeze.filter(|&at| !draw.editing || [index, at].iter().any(|at| draw.kept.contains_key(at)));
+        if marks.is_none() && freeze.is_none() {
+            return line;
         }
-        line
+        // Outside the line, at whose end the pin comes in.
+        let after = h_flex().min_w_0().gap(tk.u(1.)).child(line.flex_1()).children(marks);
+        after.children(freeze.map(|at| self.freeze(draw, at, cx)))
     }
 
     /// Pins the row, or takes the pin back; shown on hover or focus until pinned.
@@ -244,7 +272,7 @@ impl CheatList {
                 pin.absolute().right_0().opacity(0.).group_hover(GROUP, |s| s.relative().opacity(1.)).focus(|s| s.relative().opacity(1.))
             })
             .on_press(self.action(cx, move |list, _, _, cx| {
-                list.to_trainer(cx, |trainers, game, cx| trainers.toggle_pin(game, index, cx));
+                list.to_trainer(cx, |trainers, game, cx| trainers.toggle_pins(game, &[index], cx));
             }))
             .tipped()
     }
@@ -260,7 +288,10 @@ impl CheatList {
             .w(px(tk.character.controls[Size::Sm as usize].height))
             .aria_toggled(active.into())
             .child(icon(Icon::Snowflake.path(), 15., ink))
-            .on_press_unless(!draw.live || draw.sheet.waits(at), self.action(cx, move |list, _, _, cx| list.flip(at, cx)))
+            .on_press_unless(
+                !draw.editing && (!draw.live || draw.sheet.waits(at)),
+                self.action(cx, move |list, _, _, cx| list.flip(at, cx)),
+            )
             .tipped()
     }
 }

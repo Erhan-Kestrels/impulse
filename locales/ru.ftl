@@ -461,23 +461,42 @@ cheats-menu-reset-filters = Показать все категории
 cheats-reset-hotkeys-ask = Все назначенные вами клавиши для { $name } вернутся к значениям из трейнера.
 cheats-menu-unset-hotkeys = Снять все хоткеи
 cheats-unset-hotkeys-ask = У { $name } не останется ни одного хоткея, включая встроенные в трейнер.
-cheats-collections-empty = Коллекций пока нет: включите нужные моды и нажмите +
-cheats-collect-tip = В коллекцию попадут все включённые моды.
+# cheats-collection-empty = Empty: right-click a mod to add it, or press Edit
 cheats-edit = Изменить
 cheats-delete = Удалить
 cheats-name-field = название
 cheats-cancel = Отмена
 cheats-name = Название
 cheats-icon = Иконка
-# Optional selector: $count
-cheats-collection-mods = { $count ->
-    [one] { $mods } мод
-    [few] { $mods } мода
-    [many] { $mods } модов
-   *[other] { $mods } мода
-}
-cheats-edit-collection = Изменить коллекцию
+# cheats-color = Color
+# cheats-look = Color and icon
+# cheats-create = Create
+# cheats-collect-live = { $count ->
+#     [one] Add the mod that is on
+#    *[other] Add the { $count } mods that are on
+# }
+# cheats-collection-with = { $count ->
+#     [one] With { $count } mod
+#    *[other] With { $count } mods
+# }
+# cheats-edited = { $count ->
+#     [one] { $count } mod · game unchanged
+#    *[other] { $count } mods · game unchanged
+# }
+# cheats-take = Take from the game
+# cheats-take-tip = The mods that are on now, with their values
+# cheats-done = Done
+# cheats-only-shown = only shown
+# cheats-activate = Activate
+# cheats-turn-off = Turn off
+# cheats-start-first = Start the game first
+# cheats-delete-collection = Delete collection
+# cheats-delete-collection-ask = Delete { $name }? Its mods stay as they are.
+# cheats-collections = Collections
+# cheats-several = { $name } ({ $count })
+# cheats-leave = Remove from { $name }
 cheats-new-collection = Новая коллекция
+# cheats-new-collection-of = New collection…
 cheats-pin = Закрепить
 cheats-unpin = Открепить
 cheats-waits = Сначала включите «{ $name }»

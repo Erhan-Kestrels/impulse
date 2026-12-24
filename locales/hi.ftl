@@ -429,18 +429,42 @@ cheats-menu-reset-filters = सभी कैटेगरी दिखाएँ
 cheats-reset-hotkeys-ask = { $name } के लिए आपकी सेट की गई हर कुंजी ट्रेनर की अपनी कुंजी पर लौट जाएगी।
 cheats-menu-unset-hotkeys = सभी हॉटकी हटाएँ
 cheats-unset-hotkeys-ask = { $name } की कोई भी कुंजी सेट नहीं रहेगी, ट्रेनर की अपनी भी नहीं।
-cheats-collections-empty = कोई कलेक्शन नहीं: मॉड चालू करें, फिर + दबाएँ
-cheats-collect-tip = अभी चालू मॉड को एक कलेक्शन के रूप में सेव करता है।
+# cheats-collection-empty = Empty: right-click a mod to add it, or press Edit
 cheats-edit = एडिट करें
 cheats-delete = हटाएँ
 cheats-name-field = नाम
 cheats-cancel = रद्द करें
 cheats-name = नाम
 cheats-icon = आइकन
-# Optional selector: $count
-cheats-collection-mods = { $mods } मॉड
-cheats-edit-collection = कलेक्शन एडिट करें
+# cheats-color = Color
+# cheats-look = Color and icon
+# cheats-create = Create
+# cheats-collect-live = { $count ->
+#     [one] Add the mod that is on
+#    *[other] Add the { $count } mods that are on
+# }
+# cheats-collection-with = { $count ->
+#     [one] With { $count } mod
+#    *[other] With { $count } mods
+# }
+# cheats-edited = { $count ->
+#     [one] { $count } mod · game unchanged
+#    *[other] { $count } mods · game unchanged
+# }
+# cheats-take = Take from the game
+# cheats-take-tip = The mods that are on now, with their values
+# cheats-done = Done
+# cheats-only-shown = only shown
+# cheats-activate = Activate
+# cheats-turn-off = Turn off
+# cheats-start-first = Start the game first
+# cheats-delete-collection = Delete collection
+# cheats-delete-collection-ask = Delete { $name }? Its mods stay as they are.
+# cheats-collections = Collections
+# cheats-several = { $name } ({ $count })
+# cheats-leave = Remove from { $name }
 cheats-new-collection = नया कलेक्शन
+# cheats-new-collection-of = New collection…
 cheats-pin = पिन करें
 cheats-unpin = अनपिन करें
 cheats-waits = पहले { $name } चालू करें

@@ -398,18 +398,42 @@ cheats-menu-reset-filters = 顯示所有分類
 cheats-reset-hotkeys-ask = 您為 { $name } 綁定的所有按鍵都會恢復為修改器的預設按鍵。
 cheats-menu-unset-hotkeys = 解除所有快捷鍵
 cheats-unset-hotkeys-ask = { $name } 的所有按鍵都將解除綁定，包含修改器的預設按鍵。
-cheats-collections-empty = 尚無組合：先開啟修改項目，再按 + 儲存
-cheats-collect-tip = 將目前開啟的修改項目儲存為一個組合。
+# cheats-collection-empty = Empty: right-click a mod to add it, or press Edit
 cheats-edit = 編輯
 cheats-delete = 刪除
 cheats-name-field = 名稱
 cheats-cancel = 取消
 cheats-name = 名稱
 cheats-icon = 圖示
-# Optional selector: $count
-cheats-collection-mods = { $mods } 個修改項目
-cheats-edit-collection = 編輯組合
+# cheats-color = Color
+# cheats-look = Color and icon
+# cheats-create = Create
+# cheats-collect-live = { $count ->
+#     [one] Add the mod that is on
+#    *[other] Add the { $count } mods that are on
+# }
+# cheats-collection-with = { $count ->
+#     [one] With { $count } mod
+#    *[other] With { $count } mods
+# }
+# cheats-edited = { $count ->
+#     [one] { $count } mod · game unchanged
+#    *[other] { $count } mods · game unchanged
+# }
+# cheats-take = Take from the game
+# cheats-take-tip = The mods that are on now, with their values
+# cheats-done = Done
+# cheats-only-shown = only shown
+# cheats-activate = Activate
+# cheats-turn-off = Turn off
+# cheats-start-first = Start the game first
+# cheats-delete-collection = Delete collection
+# cheats-delete-collection-ask = Delete { $name }? Its mods stay as they are.
+# cheats-collections = Collections
+# cheats-several = { $name } ({ $count })
+# cheats-leave = Remove from { $name }
 cheats-new-collection = 新增組合
+# cheats-new-collection-of = New collection…
 cheats-pin = 釘選
 cheats-unpin = 取消釘選
 cheats-waits = 請先開啟 { $name }

@@ -138,14 +138,10 @@ impl Sheet {
         self.one_per_variable(kept).filter(comes).collect()
     }
 
-    /// Takes the row `index` out of the kept `values`, with its actions and what waits for them.
-    pub fn unsave(&self, index: usize, values: &mut Values) {
-        let row = |at: usize| at == index || self.actions(index).any(|action| action == at);
-        for at in 0..self.cheats.len() {
-            // As many steps as there are cheats: a source may name parents in a ring.
-            if std::iter::successors(Some(at), |&at| self.parent(at)).take(self.cheats.len()).any(row) {
-                values.remove(&self.cheats[at].id);
-            }
+    /// Takes the `rows` out of the kept `values`, with their actions and what waits for them.
+    pub fn unsave(&self, rows: &[usize], values: &mut Values) {
+        for at in self.with_dependents(rows) {
+            values.remove(&self.cheats[at].id);
         }
     }
 
@@ -164,7 +160,7 @@ impl Sheet {
         })
     }
 
-    fn wanted<'a>(&'a self, values: &'a Values) -> impl Iterator<Item = (usize, f64)> + 'a {
+    pub(super) fn wanted<'a>(&'a self, values: &'a Values) -> impl Iterator<Item = (usize, f64)> + 'a {
         self.valid(values).filter(|&(i, _)| self.defaults[i].is_some())
     }
 
@@ -182,14 +178,12 @@ impl Sheet {
 
     /// Go to rest children first, turn on parents first.
     pub fn changes(&self, values: &Values) -> Vec<(usize, f64)> {
-        let changed = self.one_per_variable(self.wanted(values).filter(|&(i, value)| self.values[i] != value));
-        let (off, on): (Vec<_>, Vec<_>) = changed.partition(|&(i, value)| self.defaults[i] == Some(value));
+        let rests = |&(i, value): &(usize, f64)| self.defaults[i] == Some(value);
+        let changed = self.wanted(values).filter(|&(i, value)| self.values[i] != value);
+        let (off, on): (Vec<_>, Vec<_>) = changed.partition(rests);
+        // Of two on one variable, the one that turns on.
+        let (off, on): (Vec<_>, Vec<_>) = self.one_per_variable(on.into_iter().chain(off)).partition(rests);
         off.into_iter().rev().chain(on).collect()
-    }
-
-    pub fn holds(&self, values: &Values) -> bool {
-        let mut wanted = self.wanted(values).peekable();
-        wanted.peek().is_some() && wanted.all(|(i, value)| self.values[i] == value)
     }
 }
 

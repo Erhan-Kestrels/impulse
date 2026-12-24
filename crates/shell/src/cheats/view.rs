@@ -21,6 +21,7 @@ pub(super) enum Scope {
     All,
     Pinned,
     Active,
+    Collection(u32),
 }
 
 #[derive(Clone, Copy, Hash)]
@@ -87,10 +88,12 @@ impl View {
 }
 
 impl CheatList {
-    /// Show them looks past the tab, which is back after it.
-    pub(super) fn scope(&self, profile: &TrainerProfile) -> Scope {
+    /// Show them looks past the tab or the collection, which is back after it.
+    pub(super) fn scope(&self, profile: &TrainerProfile, cx: &App) -> Scope {
         if self.only_refused {
             Scope::All
+        } else if let Some(collection) = self.collection(cx) {
+            Scope::Collection(collection.id)
         } else if self.printed.as_ref().is_some_and(|printed| self.active_in.contains(&printed.run)) {
             Scope::Active
         } else if profile.pinned_only {
@@ -100,7 +103,9 @@ impl CheatList {
         }
     }
 
+    /// Goes to a tab; a collection is `choose_collection`'s.
     pub(super) fn set_scope(&mut self, scope: Scope, cx: &mut Context<Self>) {
+        self.choose_collection(None, cx);
         if scope != Scope::Active {
             self.to_trainer(cx, |trainers, game, cx| trainers.set_pinned_only(game, scope == Scope::Pinned, cx));
         }
@@ -110,8 +115,6 @@ impl CheatList {
         } else {
             self.active_in.remove(&run);
         }
-        (self.only_refused, self.shown) = (false, None);
-        cx.notify();
     }
 
     pub(super) fn scopes(&self, shown: &Shown, cx: &Context<Self>) -> impl IntoElement + use<> {
@@ -131,12 +134,12 @@ impl CheatList {
         let owner = self.owner(cx);
         let scopes = choices.each_ref().map(|choice| choice.0);
         let icons = choices.each_ref().map(|choice| choice.2.path());
-        let selected = scopes.iter().position(|scope| *scope == shown.scope).unwrap();
+        let selected = scopes.iter().position(|scope| *scope == shown.scope).unwrap_or(scopes.len());
         let captions = choices.map(|(_, caption, _)| caption);
         segmented("mod-filter", t(cx, key::CHEATS_FILTER), captions, selected, move |at, _, cx| {
             owner.update(cx, |list, cx| {
                 list.set_scope(scopes[at], cx);
-                list.selection = None;
+                list.picked = None;
             });
         })
         .size(Size::Sm)
@@ -173,7 +176,7 @@ impl CheatList {
     pub(super) fn columns(&self, printed: &Printed, shown: &Shown, count: SharedString, cx: &Context<Self>) -> Div {
         let tk = tokens(cx);
         let view = shown.view;
-        let path = self.selection.as_ref().map(|(_, path)| path.clone());
+        let path = self.picked.as_ref().map(|picked| picked.trail.clone());
         h_flex()
             .px(px(view.inset()))
             .gap(px(view.gap()))

@@ -40,7 +40,7 @@ The GPUI UI: one entity per slice owns its state and emits events, views draw it
 - A dialog can still draw after `on_close`. Give each opening its own body entity for large result sets so the card releases them after exit and old callbacks cannot act on new rows.
 - A view that reads an entity in `render` is redrawn on its every notify, hovers included (the fork's `Frame::readers`): the pane copies the sidebar's width through an observer.
 - Use `rows().measured` for wrapping controls. Pass the host's scroll handle, a revision of row order, sorted tab rows and open anchors. Heights are estimates until mounted.
-- The cheat list's menu, flash and editor hold an index: `CheatList::drop_state` on any trainer or game change. Keep drafts with `Printed`, never submit on eviction. Readouts do not change the outline; folds and hidden sections can change it without a `TrainerEvent`.
+- The cheat list's menu, flash and picked rows hold an index, and a collection's edit is the sheet's: `CheatList::drop_state` on any trainer or game change. Keep drafts with `Printed`, never submit on eviction. Readouts do not change the outline; folds and hidden sections can change it without a `TrainerEvent`.
 - `reload` (caches cleared) stops the run first.
 - `keycap` and `clipped` cut text only inside a parent with `min_w_0`.
 - A key no element binds reaches only the window root, when nothing has the focus.
@@ -56,4 +56,5 @@ The GPUI UI: one entity per slice owns its state and emits events, views draw it
 - Quit drops the tray icon first (quitting skips drops), stops all trainers in parallel and waits for every cleanup or one 5 s deadline.
 - Game reports drive the display and relative inputs, never Reset, collections or Save Mods. A queued request wins until answered. The page with its HUD and a connected phone share one read a second, none while neither shows. A relative press then reads first, in the writes' order; a step whose value cannot be read is dropped, because a guess would put a wrong one in the game.
 - Seasonal looks are separate patches by preset, never edits to the user's own. The calendar runs once at startup; only the default appearance changes automatically. A choice holds for one occurrence, keyed by its start year. Effects and title art follow the resolved look, not the calendar.
+- A chip of a collection filters and turns nothing on; one collection is on at a time and owns only the mods it turned on, so switching leaves what the user set by hand. Its edit never touches the game: every control of an edited row goes through `CheatList::set_value`, `step` or `choose`.
 - Value keys set one value or switch between two explicit values, never hold: a held value would owe a release across rebinds and could be saved as the next run's start.

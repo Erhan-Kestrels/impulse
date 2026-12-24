@@ -429,18 +429,42 @@ cheats-menu-reset-filters = Tüm kategorileri göster
 cheats-reset-hotkeys-ask = { $name } için atadığın tüm tuşlar trainerın kendi varsayılanına döner.
 cheats-menu-unset-hotkeys = Tüm kısayolları kaldır
 cheats-unset-hotkeys-ask = { $name } için hiçbir tuş atanmış kalmaz, trainerın kendi tuşları da dahil.
-cheats-collections-empty = Koleksiyon yok: hileleri aç, sonra + düğmesine bas
-cheats-collect-tip = Açık hileleri koleksiyon olarak kaydet.
+# cheats-collection-empty = Empty: right-click a mod to add it, or press Edit
 cheats-edit = Düzenle
 cheats-delete = Sil
 cheats-name-field = ad
 cheats-cancel = İptal
 cheats-name = Ad
 cheats-icon = Simge
-# Optional selector: $count
-cheats-collection-mods = { $mods } hile
-cheats-edit-collection = Koleksiyonu düzenle
+# cheats-color = Color
+# cheats-look = Color and icon
+# cheats-create = Create
+# cheats-collect-live = { $count ->
+#     [one] Add the mod that is on
+#    *[other] Add the { $count } mods that are on
+# }
+# cheats-collection-with = { $count ->
+#     [one] With { $count } mod
+#    *[other] With { $count } mods
+# }
+# cheats-edited = { $count ->
+#     [one] { $count } mod · game unchanged
+#    *[other] { $count } mods · game unchanged
+# }
+# cheats-take = Take from the game
+# cheats-take-tip = The mods that are on now, with their values
+# cheats-done = Done
+# cheats-only-shown = only shown
+# cheats-activate = Activate
+# cheats-turn-off = Turn off
+# cheats-start-first = Start the game first
+# cheats-delete-collection = Delete collection
+# cheats-delete-collection-ask = Delete { $name }? Its mods stay as they are.
+# cheats-collections = Collections
+# cheats-several = { $name } ({ $count })
+# cheats-leave = Remove from { $name }
 cheats-new-collection = Yeni koleksiyon
+# cheats-new-collection-of = New collection…
 cheats-pin = Sabitle
 cheats-unpin = Sabitlemeyi kaldır
 cheats-waits = Önce { $name } açılmalı

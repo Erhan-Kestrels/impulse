@@ -4,8 +4,8 @@ use std::{collections::HashMap, sync::Arc};
 
 use client::{
     library::GameId,
-    profile::Values,
-    trainer::{Sheet, Step},
+    profile::Active,
+    trainer::{Sheet, SheetId, Step},
 };
 use futures::{
     StreamExt,
@@ -167,13 +167,6 @@ impl Runs {
         }
     }
 
-    pub fn apply(&mut self, id: RunId, values: &Values, cx: &mut Context<Self>) {
-        let Some(changes) = self.live_sheet(id, cx).map(|sheet| sheet.changes(values)) else { return };
-        for (index, value) in changes {
-            self.set(id, index, value, cx);
-        }
-    }
-
     pub fn reset(&mut self, game: &GameId, cx: &mut Context<Self>) {
         let Some(id) = self.live_id(game, cx) else {
             if self.selected_id(game, cx).is_none() {
@@ -181,17 +174,33 @@ impl Runs {
             }
             return;
         };
-        if let Some(rest) = self.live_sheet(id, cx).map(|sheet| sheet.rest(&sheet.live_values())) {
-            self.apply(id, &rest, cx);
+        let Some(sheet) = self.live_sheet(id, cx) else { return };
+        let writes = sheet.changes(&sheet.rest(&sheet.live_values()));
+        self.switch(id, sheet.id, (None, writes), cx);
+    }
+
+    /// Turns the collection on in the game's run, in place of the one that is on; that one is turned off.
+    pub fn toggle_collection(&mut self, game: &GameId, collection: u32, cx: &mut Context<Self>) {
+        let Some(id) = self.live_id(game, cx) else { return };
+        let Some(sheet) = self.live_sheet(id, cx) else { return };
+        let on = sheet.activated().is_some_and(|active| active.collection == collection);
+        let to = self.trainers.read(cx).profiles().trainer(&sheet.trainer).collection(collection);
+        if on || to.is_some() {
+            self.switch(id, sheet.id, sheet.switched(to.filter(|_| !on)), cx);
         }
     }
 
-    pub fn toggle_collection(&mut self, game: &GameId, at: usize, cx: &mut Context<Self>) {
-        let Some(id) = self.live_id(game, cx) else { return };
-        let trainers = self.trainers.read(cx);
-        let (Some(collection), Some(sheet)) = (trainers.trainer_profile(game).collections.get(at), trainers.sheet(game)) else { return };
-        let values = if sheet.holds(&collection.mods) { sheet.rest(&collection.mods) } else { collection.mods.clone() };
-        self.apply(id, &values, cx);
+    pub(super) fn switch(
+        &mut self,
+        id: RunId,
+        sheet: SheetId,
+        (active, writes): (Option<Active>, Vec<(usize, f64)>),
+        cx: &mut Context<Self>,
+    ) {
+        for (index, value) in writes {
+            self.set(id, index, value, cx);
+        }
+        self.trainers.update(cx, |trainers, cx| trainers.own(sheet, active, cx));
     }
 
     fn send(&self, id: RunId, job: Job) {

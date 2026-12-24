@@ -1,6 +1,7 @@
 //! The trainers of the games opened in this run: the open game's loading, which copy shows while a run holds it,
 //! and what the user keeps about a game (`games.json`).
 
+mod collections;
 mod game;
 mod load;
 mod runs;
@@ -12,12 +13,12 @@ use std::{collections::HashMap, sync::Arc};
 use client::{
     Load, Registry,
     library::{Game, GameId, Stamp},
-    profile::{Collection, GameProfile, Profiles, ReleasePick, TrainerProfile},
+    profile::{GameProfile, Profiles, ReleasePick, TrainerProfile},
     storage::Paths,
     trainer::{Keys, Sheet, SheetId, Shelf, Slot},
 };
 use futures::channel::oneshot;
-use gpui_kit::{App, Context, Entity, EventEmitter};
+use gpui_kit::{App, Context, Entity, EventEmitter, Task};
 use model::{Locale, Ref, TrainerVersion};
 
 use crate::{
@@ -63,11 +64,13 @@ pub struct Trainers {
     profiles: Profiles,
     shelf: Shelf,
     /// The loads under way, by slot and what each asks for: independent of the engine shown.
-    loading: HashMap<Slot, (Stamp, gpui_kit::Task<()>)>,
+    loading: HashMap<Slot, (Stamp, Task<()>)>,
     /// A trainer's releases, asked when the hero's menu opens; again after a failure.
     releases: HashMap<Ref, Load<Vec<TrainerVersion>>>,
     // What the copies were asked in: a new `Texts` in the same language (a source's catalogs) reloads nothing.
     locale: Locale,
+    /// The write of a collection's last change.
+    saving: Task<()>,
 }
 
 impl EventEmitter<TrainerEvent> for Trainers {}
@@ -137,8 +140,21 @@ impl Trainers {
             }
         })
         .detach();
-        let (profiles, locale) = (Profiles::load(paths), content_locale(cx));
-        Self { registry, library, profiles, shelf: Shelf::default(), loading: HashMap::new(), releases: HashMap::new(), locale }
+        cx.on_app_quit(|trainers, _| {
+            trainers.profiles.flush();
+            async {}
+        })
+        .detach();
+        Self {
+            registry,
+            library,
+            profiles: Profiles::load(paths),
+            shelf: Shelf::default(),
+            loading: HashMap::new(),
+            releases: HashMap::new(),
+            locale: content_locale(cx),
+            saving: Task::ready(()),
+        }
     }
 
     fn installed(&self, game: &GameId, cx: &mut Context<Self>) {
@@ -269,29 +285,13 @@ impl Trainers {
             game,
             |profile| {
                 profile.save_mods = on;
-                profile.values.clear();
+                profile.forget_kept();
             },
             cx,
         );
     }
 
     pub fn forget_kept(&mut self, game: &GameId, cx: &mut Context<Self>) {
-        self.edit_trainer(game, |profile| profile.values.clear(), cx);
-    }
-
-    /// Renames `was` and changes its icon, or adds `collection`. Found by value: a device may have deleted one meanwhile.
-    pub fn keep_collection(&mut self, game: &GameId, was: Option<&Collection>, collection: Collection, cx: &mut Context<Self>) -> bool {
-        let mut kept = false;
-        self.edit_trainer(game, |profile| kept = profile.keep_collection(was, collection), cx);
-        kept
-    }
-
-    pub fn delete_collection(&mut self, game: &GameId, at: usize, cx: &mut Context<Self>) {
-        let change = |profile: &mut TrainerProfile| {
-            if at < profile.collections.len() {
-                profile.collections.remove(at);
-            }
-        };
-        self.edit_trainer(game, change, cx);
+        self.edit_trainer(game, TrainerProfile::forget_kept, cx);
     }
 }

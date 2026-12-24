@@ -4,7 +4,6 @@
 use client::{
     api::Command,
     library::GameId,
-    profile::Collection,
     trainer::{Sheet, settle},
 };
 use gpui_kit::{App, Context};
@@ -110,7 +109,7 @@ impl Remote {
                 if index >= sheet.cheats().len() || !sheet.panel_pinnable(index) {
                     return Err(CHANGED);
                 }
-                self.trainers.update(cx, |trainers, cx| trainers.toggle_pin(&game, index, cx));
+                self.trainers.update(cx, |trainers, cx| trainers.toggle_pins(&game, &[index], cx));
             }
             Command::Reset { sheet } => {
                 let (game, _) = self.sheet(sheet, cx)?;
@@ -118,23 +117,24 @@ impl Remote {
             }
             Command::Collect { sheet, name } => {
                 let (game, sheet) = self.sheet(sheet, cx)?;
-                let mods = sheet.live_values();
-                if mods.is_empty() {
+                if sheet.active() == 0 {
                     return Err(key::REMOTE_NOTE_NOTHING_ON);
                 }
-                let collection = Collection::new(&name, DEFAULT_ICON, mods).ok_or(key::REMOTE_NOTE_NAME)?;
-                if !self.trainers.update(cx, |trainers, cx| trainers.keep_collection(&game, None, collection, cx)) {
-                    return Err(key::REMOTE_NOTE_FULL);
+                if name.trim().is_empty() {
+                    return Err(key::REMOTE_NOTE_NAME);
                 }
+                let look = (&*name, DEFAULT_ICON, self.trainers.read(cx).trainer_profile(&game).free_color());
+                let made = self.trainers.update(cx, |trainers, cx| trainers.collect(&game, look, Sheet::take_live, cx));
+                made.ok_or(key::REMOTE_NOTE_FULL)?;
             }
             Command::Apply { sheet, collection } => {
-                let game = self.collection(sheet, collection, cx)?;
+                let (game, id) = self.collection(sheet, collection, cx)?;
                 self.live(&game, cx)?;
-                self.runs.update(cx, |runs, cx| runs.toggle_collection(&game, collection as usize, cx));
+                self.runs.update(cx, |runs, cx| runs.toggle_collection(&game, id, cx));
             }
             Command::Forget { sheet, collection } => {
-                let game = self.collection(sheet, collection, cx)?;
-                self.trainers.update(cx, |trainers, cx| trainers.delete_collection(&game, collection as usize, cx));
+                let (game, id) = self.collection(sheet, collection, cx)?;
+                self.trainers.update(cx, |trainers, cx| trainers.delete_collection(&game, id, cx));
             }
         }
         Ok(())
@@ -165,15 +165,15 @@ impl Remote {
         Ok((game, index, sheet.cheats().get(index).ok_or(CHANGED)?))
     }
 
-    /// The open game, when it still has the collection.
-    fn collection(&self, sheet: u32, collection: u32, cx: &App) -> Result<GameId, Key> {
+    /// The open game and the id of its collection in the place `at`.
+    fn collection(&self, sheet: u32, at: u32, cx: &App) -> Result<(GameId, u32), Key> {
         let (game, _) = self.sheet(sheet, cx)?;
         // Deleting a collection shifts indices before the next view gets published.
         if matches!(&self.state, State::On(on) if on.dirty.has(super::views::Dirty::TRAINER)) {
             return Err(CHANGED);
         }
-        let kept = self.trainers.read(cx).trainer_profile(&game).collections.len();
-        ((collection as usize) < kept).then_some(game).ok_or(CHANGED)
+        let id = self.trainers.read(cx).trainer_profile(&game).collections.get(at as usize).ok_or(CHANGED)?.id;
+        Ok((game, id))
     }
 
     fn live(&self, game: &GameId, cx: &App) -> Result<RunId, Key> {

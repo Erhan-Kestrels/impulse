@@ -1,6 +1,8 @@
 //! `games.json`: what the user keeps about a game, the star and the play time, and about its trainer, the mods a
 //! run starts with, their collections, the pins and the folded sections.
 
+mod collections;
+
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
     sync::LazyLock,
@@ -9,6 +11,8 @@ use std::{
 use model::{Ref, TrainerVersion};
 use serde::{Deserialize, Serialize};
 
+pub use collections::{Active, COLLECTIONS_LIMIT, Collection, NAME_LENGTH};
+
 use crate::{
     library::GameId,
     storage::{BEFORE_MOVES, Paths, Stored},
@@ -16,26 +20,6 @@ use crate::{
 
 /// Cheat values by cheat id.
 pub type Values = BTreeMap<String, f64>;
-/// A collection name's most characters.
-pub const NAME_LENGTH: usize = 24;
-/// Most collections kept per trainer so `games.json` and remote views stay bounded.
-pub const COLLECTIONS_LIMIT: usize = 32;
-
-#[derive(Clone, PartialEq, Serialize, Deserialize)]
-pub struct Collection {
-    pub name: String,
-    /// A key of `collections::ICONS`.
-    pub icon: String,
-    pub mods: Values,
-}
-
-impl Collection {
-    /// `mods` named `name`, trimmed and cut at `NAME_LENGTH`; `None` without a name or a mod.
-    pub fn new(name: &str, icon: &str, mods: Values) -> Option<Self> {
-        let name: String = name.trim().chars().take(NAME_LENGTH).collect();
-        (!name.is_empty() && !mods.is_empty()).then(|| Self { name, icon: icon.to_owned(), mods })
-    }
-}
 
 /// A trainer's release the user chose, in place of the one that fits the build.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -204,6 +188,10 @@ pub struct TrainerProfile {
     pub save_mods: bool,
     /// What the last run left on.
     pub values: Values,
+    /// The collection the last run left on, kept with `values`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub active: Option<Active>,
+    #[serde(deserialize_with = "collections::numbered")]
     pub collections: Vec<Collection>,
     /// Cheat ids; `None` until the user pins or unpins: the source's pins.
     pub pinned: Option<BTreeSet<String>>,
@@ -229,27 +217,15 @@ impl TrainerProfile {
     }
 
     /// Keeps what a run `left` on, asked for only when the trainer saves mods.
-    pub fn keep(&mut self, left: impl FnOnce() -> Values) {
+    pub fn keep(&mut self, left: impl FnOnce() -> (Values, Option<Active>)) {
         if self.save_mods {
-            self.values = left();
+            (self.values, self.active) = left();
         }
     }
 
-    /// Adds `collection`, or updates `was` in place; `false` when adding past `COLLECTIONS_LIMIT`.
-    pub fn keep_collection(&mut self, was: Option<&Collection>, collection: Collection) -> bool {
-        match was {
-            Some(was) => {
-                if let Some(kept) = self.collections.iter_mut().find(|kept| *kept == was) {
-                    (kept.name, kept.icon) = (collection.name, collection.icon);
-                }
-                true
-            }
-            None if self.collections.len() < COLLECTIONS_LIMIT => {
-                self.collections.push(collection);
-                true
-            }
-            None => false,
-        }
+    /// Nothing comes back at the next run.
+    pub fn forget_kept(&mut self) {
+        (self.values, self.active) = (Values::new(), None);
     }
 }
 
@@ -332,6 +308,15 @@ impl Profiles {
     }
 
     /// Changes a trainer's profile and saves.
+    /// `edit_trainer` for what may change many times a second: written by `flush`, or with the next edit.
+    pub fn change_trainer(&mut self, trainer: &Ref, change: impl FnOnce(&mut TrainerProfile)) {
+        change(self.kept.get_mut().trainers.entry(trainer.clone()).or_default());
+    }
+
+    pub fn flush(&mut self) {
+        self.kept.flush();
+    }
+
     pub fn edit_trainer<R>(&mut self, trainer: &Ref, change: impl FnOnce(&mut TrainerProfile) -> R) -> R {
         self.kept.edit(|kept| change(kept.trainers.entry(trainer.clone()).or_default()))
     }
@@ -361,26 +346,11 @@ mod tests {
         assert!(!profiles.game(&new).favorite);
         profiles.edit_game(&new, |game| game.sessions += 1);
         profiles.edit_trainer(&trainer, |trainer| {
-            trainer.collections.push(Collection {
-                name: "Boss".to_owned(),
-                icon: "skull".to_owned(),
-                mods: Values::from([("a".to_owned(), 1.)]),
-            });
+            trainer.collect("Boss", "skull", 0).unwrap().keep_mod("a", Some(1.));
         });
         let back = Profiles::load(&paths);
         assert!(back.game(&old).favorite && back.game(&new).sessions == 1);
         assert_eq!(back.trainer(&trainer).collections[0].mods["a"], 1.);
-
-        let mut capped = TrainerProfile::default();
-        let item = |name: &str| Collection::new(name, "skull", Values::from([("a".to_owned(), 1.)])).unwrap();
-        for at in 0..COLLECTIONS_LIMIT {
-            assert!(capped.keep_collection(None, item(&format!("c{at}"))));
-        }
-        assert!(!capped.keep_collection(None, item("extra")));
-        assert_eq!(capped.collections.len(), COLLECTIONS_LIMIT);
-        let first = capped.collections[0].clone();
-        assert!(capped.keep_collection(Some(&first), item("renamed")));
-        assert_eq!(capped.collections[0].name, "renamed");
 
         fs::remove_dir_all(&dir).unwrap();
     }
@@ -464,7 +434,7 @@ mod tests {
         game.opened(5);
         assert_eq!(on.saved(), Some(&values(1.)));
         assert!(off.saved().is_none());
-        on.keep(|| values(3.));
+        on.keep(|| (values(3.), None));
         off.keep(|| panic!("saving is off"));
         game.closed(20);
         assert_eq!((game.sessions, game.played, game.last), (1, 20, 20));

@@ -264,7 +264,7 @@ impl Hud {
             return self.map.update(cx, |map, cx| map.hide(window, cx));
         }
         // What belongs to the window closes, and the docks show the running game.
-        self.cheat_list.update(cx, |list, cx| list.close(window, cx));
+        self.cheat_list.update(cx, |list, cx| list.close(cx));
         self.hotkeys.update(cx, |hotkeys, cx| hotkeys.cancel(cx));
         cx.emit(Entered);
         let live = self.runs.read(cx).live_game().filter(|&live| self.library.read(cx).open_id() != Some(live)).cloned();
@@ -325,7 +325,7 @@ impl Hud {
         // An open dialog or menu closes first; the warning even when a late `Opened` took the focus from it.
         if self.warning.update(cx, |warning, cx| warning.hide(window, cx)) {
             self.take_focus(window, cx);
-        } else if !self.cheat_list.update(cx, |list, cx| list.close_top(window, cx)) {
+        } else if !self.cheat_list.update(cx, |list, cx| list.close_top(cx)) {
             self.layer.read(cx).leave();
         }
     }

@@ -1,14 +1,16 @@
 //! A reveal mounts just the target in addition to the viewport. The row requests scroll after layout.
 
 use client::trainer::Line;
-use gpui_kit::{Context, Focusable, KeyDownEvent, Window};
+use gpui_kit::{Context, Focusable, KeyDownEvent, Modifiers, Window};
 
 use super::{CheatList, view::Scope};
 
 impl CheatList {
     pub(super) fn clear_filters(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.clear_text(window, cx);
-        self.set_scope(Scope::All, cx);
+        if self.edited(cx).is_none() {
+            self.set_scope(Scope::All, cx);
+        }
     }
 
     pub(super) fn clear_text(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -25,7 +27,7 @@ impl CheatList {
 
     /// Neither a tab nor Show them leaves rows out.
     fn is_whole(&self) -> bool {
-        !self.only_refused && self.shown.as_ref().is_none_or(|shown| shown.scope == Scope::All)
+        !self.only_refused && self.shown.as_ref().is_none_or(|shown| shown.scope == Scope::All || shown.editing)
     }
 
     /// A found row without the typed text: on its tab, or in its place in the whole list.
@@ -37,16 +39,24 @@ impl CheatList {
         self.select_row(index, window, cx);
     }
 
-    pub(super) fn selected_row(&self) -> Option<usize> {
-        self.selection.as_ref().map(|&(index, _)| index)
+    /// A press on the row beside its controls: while a collection is edited it goes in or out.
+    pub(super) fn press_row(&mut self, index: usize, keys: Modifiers, window: &mut Window, cx: &mut Context<Self>) {
+        self.extend(index, keys, window, cx);
+        if self.edited(cx).is_some() && !keys.modified() {
+            self.toggle_member(index, cx);
+        }
     }
 
-    fn select_row(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
-        let (Some(printed), Some(sheet)) = (&self.printed, self.sheet(cx)) else { return };
-        self.selection = Some((index, printed.trail(sheet, index)));
-        self.tree_focus.focus(window, cx);
-        self.reveal = Some(index);
-        cx.notify();
+    pub(super) fn toggle_member(&mut self, index: usize, cx: &mut Context<Self>) {
+        self.to_edited(cx, |sheet, collection| sheet.toggle_members(&[index], collection));
+    }
+
+    /// A press on its name: it is shown in its place, or its branch folds.
+    pub(super) fn press_name(&mut self, index: usize, keys: Modifiers, window: &mut Window, cx: &mut Context<Self>) {
+        if keys.modified() || self.edited(cx).is_some() {
+            return self.press_row(index, keys, window, cx);
+        }
+        self.pick_row(index, window, cx);
     }
 
     pub(super) fn pick_row(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
@@ -60,21 +70,34 @@ impl CheatList {
     }
 
     pub(super) fn navigate(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
-        if event.keystroke.modifiers.modified() || self.menu.is_some() || self.hotkeys.read(cx).active_cap().is_some() {
+        let (keys, key) = (event.keystroke.modifiers, event.keystroke.key.as_str());
+        let ranges = matches!(key, "down" | "up" | "home" | "end") && keys == Modifiers::shift();
+        if keys.modified() && !ranges || self.menu.is_some() || self.hotkeys.read(cx).active_cap().is_some() {
             return;
         }
         let typing = self.filter.read(cx).focus_handle(cx).is_focused(window);
-        let key = event.keystroke.key.as_str();
         if typing {
-            if !matches!(key, "down" | "enter" | "escape") {
+            if ranges || !matches!(key, "down" | "enter" | "escape") {
                 return;
             }
         } else if !self.tree_focus.is_focused(window) {
+            // The strip and the members' fields too.
+            if key == "escape" && self.leave_edit(cx) {
+                self.tree_focus.focus(window, cx);
+                cx.stop_propagation();
+            }
+            return;
+        }
+        let narrowed = self.only_refused || self.shown.as_ref().is_some_and(|shown| shown.typed);
+        if key == "escape" && !narrowed {
+            if self.let_go(cx) || self.leave_edit(cx) {
+                cx.stop_propagation();
+            }
             return;
         }
         let (Some(shown), Some(sheet)) = (&self.shown, self.sheet(cx)) else { return };
         let lines = &shown.listing.lines;
-        let at = self.selected_row().and_then(|i| shown.positions[i]);
+        let at = self.cursor().and_then(|i| shown.positions[i]);
         let row = |line: &Line| match line {
             Line::Row { index, .. } => Some(*index),
             _ => None,
@@ -82,6 +105,10 @@ impl CheatList {
         match key {
             "escape" if shown.typed => self.clear_text(window, cx),
             "escape" if self.only_refused => (self.only_refused, self.shown) = (false, None),
+            "enter" | "space" if !typing && shown.editing => {
+                let Some(index) = self.cursor() else { return };
+                self.toggle_member(index, cx);
+            }
             "down" | "up" | "home" | "end" | "enter" if typing || key != "enter" => {
                 let next = match key {
                     "up" => lines[..at.unwrap_or(lines.len())].iter().rev().find_map(row),
@@ -93,12 +120,12 @@ impl CheatList {
                     if key == "enter" {
                         self.land(index, window, cx);
                     } else {
-                        self.select_row(index, window, cx);
+                        self.extend(index, keys, window, cx);
                     }
                 }
             }
             _ => {
-                let Some(i) = self.selected_row() else { return };
+                let Some(i) = self.cursor() else { return };
                 let parent = sheet.parent(i);
                 let branch = sheet.branch(i).map(|id| sheet.folded.contains(id));
                 match key {

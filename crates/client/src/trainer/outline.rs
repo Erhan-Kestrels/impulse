@@ -49,6 +49,11 @@ impl Outline {
     pub(super) fn unsupported(&self, index: usize) -> bool {
         self.unsupported[index]
     }
+
+    /// The row `index` is drawn on: an action's is its value's.
+    pub(super) fn host(&self, index: usize) -> usize {
+        self.host[index].unwrap_or(index)
+    }
 }
 
 #[derive(Debug, Default, PartialEq)]
@@ -82,6 +87,17 @@ pub enum PanelLine {
 impl Sheet {
     pub fn actions(&self, index: usize) -> impl Iterator<Item = usize> + '_ {
         self.outline.actions[index].iter().copied()
+    }
+
+    /// The cheats on the `rows` and what needs them on.
+    pub(super) fn with_dependents(&self, rows: &[usize]) -> impl Iterator<Item = usize> + '_ {
+        let on_rows: HashSet<usize> = rows.iter().flat_map(|&row| self.actions(row).chain([row])).collect();
+        (0..self.cheats.len()).filter(move |&at| self.with_parents(at).any(|at| on_rows.contains(&at)))
+    }
+
+    /// `index` and what it needs on, up to the top: as many steps as cheats, for a source may name parents in a ring.
+    pub(super) fn with_parents(&self, index: usize) -> impl Iterator<Item = usize> + '_ {
+        std::iter::successors(Some(index), |&at| self.parent(at)).take(self.cheats.len())
     }
 
     pub fn depth(&self, index: usize) -> usize {

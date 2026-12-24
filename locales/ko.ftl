@@ -411,18 +411,42 @@ cheats-menu-reset-filters = 모든 카테고리 표시
 cheats-reset-hotkeys-ask = { $name }에서 직접 지정한 모든 키가 트레이너 기본값으로 돌아갑니다.
 cheats-menu-unset-hotkeys = 모든 단축키 해제
 cheats-unset-hotkeys-ask = 트레이너 기본 키를 포함해 { $name }의 모든 단축키가 해제됩니다.
-cheats-collections-empty = 컬렉션 없음: 모드를 켠 뒤 +를 누르세요
-cheats-collect-tip = 현재 켜져 있는 모드를 컬렉션으로 저장합니다.
+# cheats-collection-empty = Empty: right-click a mod to add it, or press Edit
 cheats-edit = 편집
 cheats-delete = 삭제
 cheats-name-field = 이름
 cheats-cancel = 취소
 cheats-name = 이름
 cheats-icon = 아이콘
-# Optional selector: $count
-cheats-collection-mods = 모드 { $mods }개
-cheats-edit-collection = 컬렉션 편집
+# cheats-color = Color
+# cheats-look = Color and icon
+# cheats-create = Create
+# cheats-collect-live = { $count ->
+#     [one] Add the mod that is on
+#    *[other] Add the { $count } mods that are on
+# }
+# cheats-collection-with = { $count ->
+#     [one] With { $count } mod
+#    *[other] With { $count } mods
+# }
+# cheats-edited = { $count ->
+#     [one] { $count } mod · game unchanged
+#    *[other] { $count } mods · game unchanged
+# }
+# cheats-take = Take from the game
+# cheats-take-tip = The mods that are on now, with their values
+# cheats-done = Done
+# cheats-only-shown = only shown
+# cheats-activate = Activate
+# cheats-turn-off = Turn off
+# cheats-start-first = Start the game first
+# cheats-delete-collection = Delete collection
+# cheats-delete-collection-ask = Delete { $name }? Its mods stay as they are.
+# cheats-collections = Collections
+# cheats-several = { $name } ({ $count })
+# cheats-leave = Remove from { $name }
 cheats-new-collection = 새 컬렉션
+# cheats-new-collection-of = New collection…
 cheats-pin = 고정
 cheats-unpin = 고정 해제
 cheats-waits = 먼저 { $name } 항목을 켜세요

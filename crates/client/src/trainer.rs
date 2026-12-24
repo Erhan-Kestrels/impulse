@@ -1,6 +1,7 @@
 //! A trainer as the app holds it: the cheats, their values, the pins, the folded sections and the hotkeys in
 //! effect, and how a hotkey steps a value.
 
+mod collections;
 mod outline;
 mod shelf;
 mod value_keys;
@@ -23,7 +24,7 @@ pub use value_keys::settle_key;
 use crate::{
     bindings::ValueKey,
     library::Stamp,
-    profile::{TrainerProfile, Values},
+    profile::{Active, TrainerProfile, Values},
 };
 
 /// The pinned section's id; the others are their category.
@@ -76,6 +77,8 @@ pub struct Sheet {
     writes: Vec<u32>,
     /// Per cheat, whether the run's session took a write of it.
     sent: Vec<bool>,
+    /// The run's.
+    active: Option<Active>,
     /// Per cheat, its parent's index; `None` too for a parent not listed, which never turns on.
     parents: Vec<Option<usize>>,
     outline: Outline,
@@ -122,6 +125,7 @@ impl Sheet {
             pending: vec![false; cheats.len()],
             writes: vec![0; cheats.len()],
             sent: vec![false; cheats.len()],
+            active: None,
             parents,
             outline,
             counts,
@@ -143,11 +147,13 @@ impl Sheet {
         sheet
     }
 
-    /// The user's pins replace the source's. Default folds apply until the first explicit fold choice.
+    /// The user's pins replace the source's, and a deleted collection is no longer on. Default folds apply until the
+    /// first explicit fold choice.
     pub fn restore(&mut self, profile: &TrainerProfile) {
         if let Some(own) = &profile.pinned {
             self.pinned = self.pins(|id| own.contains(id));
         }
+        self.active.take_if(|active| profile.collection(active.collection).is_none());
         // The notes' fold is no choice about the list.
         let chosen = profile.folds_chosen || !profile.folded_labels.is_empty() || profile.folded.iter().any(|id| id != NOTES);
         let labels = profile.folded_labels.iter().filter_map(|label| self.section(label));
@@ -171,15 +177,15 @@ impl Sheet {
         self.cheats.iter().find(|cheat| cheat.category.to_uppercase() == label).map(|cheat| cheat.category.clone())
     }
 
-    /// Pins or unpins a cheat in `profile`, the trainer's pins: other releases keep theirs. `restore` shows them.
-    pub fn toggle_pin(&self, index: usize, profile: &mut TrainerProfile) {
-        if !self.pinnable(index) {
-            return;
-        }
+    /// Pins those of `rows` not pinned yet in `profile`, or unpins all once they are: other releases keep theirs.
+    /// `restore` shows them.
+    pub fn toggle_pins(&self, rows: &[usize], profile: &mut TrainerProfile) {
+        let ids = || rows.iter().filter(|&&index| self.pinnable(index)).map(|&index| &self.cheats[index].id);
         let pinned = profile.pinned.get_or_insert_with(|| self.pinned.iter().map(|&at| self.cheats[at].id.clone()).collect());
-        let id = &self.cheats[index].id;
-        if !pinned.remove(id) {
-            pinned.insert(id.clone());
+        if ids().all(|id| pinned.contains(id)) {
+            ids().for_each(|id| _ = pinned.remove(id));
+        } else {
+            pinned.extend(ids().cloned());
         }
     }
 
@@ -211,6 +217,7 @@ impl Sheet {
         self.taken.clone_from(&self.values);
         self.sent.fill(false);
         self.pending.fill(false);
+        self.active = None;
     }
 
     /// Whether `index` can be set on: it has no parent, or its parent is on. Sent in order, a child's value reaches the
@@ -268,6 +275,7 @@ impl Sheet {
         self.pending[index] = true;
         self.values[index] = value;
         self.writes[index] = self.writes[index].wrapping_add(1);
+        self.drop_active(index);
         Some(self.writes[index])
     }
 
@@ -285,6 +293,7 @@ impl Sheet {
         }
         if self.writes[index] == write {
             self.values[index] = self.taken[index];
+            self.drop_active(index);
         }
         false
     }
@@ -295,8 +304,12 @@ impl Sheet {
     }
 
     pub fn step(&self, index: usize, slot: usize, reported: Option<f64>) -> Option<Step> {
-        let cheat = self.cheats.get(index)?;
-        step(cheat, self.current(index, reported), slot)
+        self.step_from(index, slot, self.current(index, reported))
+    }
+
+    /// `step` from `value`, one the run does not have.
+    pub fn step_from(&self, index: usize, slot: usize, value: f64) -> Option<Step> {
+        step(self.cheats.get(index)?, value, slot)
     }
 }
 

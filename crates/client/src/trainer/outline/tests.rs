@@ -160,8 +160,8 @@ fn a_deep_pin_persists_without_moving_its_family_and_freeze_counts_once() {
         row("wood", &["inv"]),
     ]);
     let mut profile = TrainerProfile::default();
-    sheet.toggle_pin(1, &mut profile);
-    sheet.toggle_pin(2, &mut profile);
+    sheet.toggle_pins(&[1], &mut profile);
+    sheet.toggle_pins(&[2], &mut profile);
     sheet.restore(&profile);
     assert_eq!(sheet.pinned, [1].into());
     sheet.values[2] = 1.;
@@ -171,7 +171,7 @@ fn a_deep_pin_persists_without_moving_its_family_and_freeze_counts_once() {
     sheet.values[1] = 1.;
     assert_eq!(sheet.listing(None, &BTreeSet::new()).active, 1);
     assert_eq!(drawn(&sheet), ["s:inv 3", "r:0 0 0 1", "r:1 0 1 2", "r:3 0 0 3"]);
-    sheet.toggle_pin(0, &mut profile);
+    sheet.toggle_pins(&[0], &mut profile);
     sheet.restore(&profile);
     assert!(sheet.panel_pinnable(0));
     assert!(!sheet.panel_pinnable(1));

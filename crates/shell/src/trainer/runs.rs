@@ -5,6 +5,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use client::{
     library::GameId,
+    profile::Active,
     trainer::{Sheet, SheetId},
 };
 use futures::channel::oneshot;
@@ -104,10 +105,15 @@ impl Trainers {
         Some(sheet.restorable(kept))
     }
 
+    /// The collection the last run of `sheet`'s trainer left on.
+    pub fn active_kept(&self, sheet: SheetId) -> Option<Active> {
+        self.profiles.trainer(&self.shelf.exact(sheet)?.trainer).active.clone()
+    }
+
     /// Keeps what a run of `sheet` leaves on, when its trainer saves mods; nothing if the sheet is gone.
     pub fn trainer_closed(&mut self, sheet: SheetId, cx: &mut Context<Self>) {
         let Some(sheet) = self.shelf.exact(sheet) else { return };
-        self.profiles.edit_trainer(&sheet.trainer, |trainer| trainer.keep(|| sheet.left()));
+        self.profiles.edit_trainer(&sheet.trainer, |trainer| trainer.keep(|| (sheet.left(), sheet.activated().cloned())));
         cx.notify();
     }
 

@@ -372,20 +372,12 @@ fn legacy_collections_do_not_trigger_actions_but_explicit_presses_repeat() {
     let args = Args { once: true, button: Some(model::Apply::Add), options: vec!["A".into(), "B".into()], ..Args::default() };
     let mut sheet = sheet_with(vec![cheat("item", Kind::Selection, args)], 1, &TrainerProfile::default());
     let saved = Values::from([("item".to_owned(), 1.)]);
-    assert!(!sheet.holds(&saved));
     assert!(sheet.changes(&saved).is_empty());
     for _ in 0..2 {
         let write = sheet.set(0, 1.).unwrap();
         assert!(sheet.answered(0, write, 1., true));
     }
     assert!(sheet.live_values().is_empty() && sheet.rest(&saved).is_empty());
-}
-
-#[test]
-fn holds_is_false_when_a_collection_only_names_missing_cheats() {
-    let sheet = sheet(1);
-    assert!(!sheet.holds(&Values::from([("gone".to_owned(), 1.)])));
-    assert!(!sheet.holds(&Values::new()));
 }
 
 #[test]
@@ -408,8 +400,8 @@ fn pin_and_fold_edits_sync_shared_trainer_sheets_without_erasing_other_pins() {
         shelf.put(id, &engine, two_cheat_sheet(build));
     }
     let mut profile = TrainerProfile::default();
-    shelf.sheet(&g1).unwrap().toggle_pin(0, &mut profile);
-    shelf.sheet(&g2).unwrap().toggle_pin(1, &mut profile);
+    shelf.sheet(&g1).unwrap().toggle_pins(&[0], &mut profile);
+    shelf.sheet(&g2).unwrap().toggle_pins(&[1], &mut profile);
     shelf.restore(&self::trainer(), &profile);
     assert_eq!(profile.pinned.as_ref().unwrap(), &["a".to_owned(), "b".to_owned()].into());
     assert!(shelf.sheet(&g1).unwrap().pinned.contains(&0) && shelf.sheet(&g1).unwrap().pinned.contains(&1));

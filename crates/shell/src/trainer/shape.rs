@@ -10,15 +10,16 @@ use gpui_kit::Context;
 use super::Trainers;
 
 impl Trainers {
-    pub fn toggle_pin(&mut self, game: &GameId, index: usize, cx: &mut Context<Self>) {
-        if self.edit_sheet(game, |sheet, profile| sheet.toggle_pin(index, profile)) {
+    /// Pins those of `rows` not pinned yet, or unpins all once they are.
+    pub fn toggle_pins(&mut self, game: &GameId, rows: &[usize], cx: &mut Context<Self>) {
+        if self.edit_sheet(game, |sheet, profile| sheet.toggle_pins(rows, profile)) {
             self.changed(game, cx);
         }
     }
 
-    /// The mod does not come back at the next start.
-    pub fn unsave(&mut self, game: &GameId, index: usize, cx: &mut Context<Self>) {
-        if self.edit_sheet(game, |sheet, profile| sheet.unsave(index, &mut profile.values)) {
+    /// The mods do not come back at the next start.
+    pub fn unsave(&mut self, game: &GameId, rows: &[usize], cx: &mut Context<Self>) {
+        if self.edit_sheet(game, |sheet, profile| sheet.unsave(rows, &mut profile.values)) {
             self.changed(game, cx);
         }
     }
@@ -80,7 +81,7 @@ impl Trainers {
     }
 
     /// Edits the profile of `game`'s trainer through its sheet; every copy of that trainer shows the change.
-    fn edit_sheet(&mut self, game: &GameId, change: impl FnOnce(&Sheet, &mut TrainerProfile)) -> bool {
+    pub(super) fn edit_sheet(&mut self, game: &GameId, change: impl FnOnce(&Sheet, &mut TrainerProfile)) -> bool {
         let Some(sheet) = self.shelf.sheet(game) else { return false };
         let trainer = sheet.trainer.clone();
         self.profiles.edit_trainer(&trainer, |profile| change(sheet, profile));

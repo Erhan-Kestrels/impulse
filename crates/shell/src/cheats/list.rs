@@ -94,6 +94,8 @@ impl CheatList {
             })
             .when(has_ended || above.peek().is_some(), |column| column.child(head.children(above)))
             .on_key_down(cx.listener(Self::navigate))
+            .child(self.form_at_point(cx))
+            // Last: its width is the one measured above.
             .child(self.cheat_list(game, sheet, printed, cx))
     }
 
@@ -141,7 +143,7 @@ impl CheatList {
             .gap(tk.u(2.))
             .flex_wrap()
             .justify_end()
-            .child(self.collections_bar(&game.id, projection, cx))
+            .child(self.collections_bar(projection, &self.trainers.read(cx).trainer_profile(&game.id).collections, cx))
             .child(
                 h_flex()
                     .flex_wrap()
@@ -177,6 +179,10 @@ impl CheatList {
                     .child(self.scopes(projection, cx))
                     .child(self.list_menu(sheet, listing.hidden, cx)),
             )
+            .map(|rows| match self.strip(projection, cx) {
+                Some(strip) => rows.row(strip),
+                None => rows,
+            })
             .row(self.columns(printed, projection, shown_text(shown, listing.total, cx), cx))
             .map(|rows| self.lines(rows, projection, cx))
             .when(shown == 0, |list| {
@@ -186,7 +192,12 @@ impl CheatList {
                     Scope::Pinned => key::CHEATS_NO_PINNED,
                     Scope::Active if projection.running => key::CHEATS_NO_ACTIVE,
                     Scope::Active => key::CHEATS_NO_SAVED,
-                    Scope::All => key::CHEATS_NO_MATCH,
+                    Scope::Collection(_)
+                        if !projection.typed && self.collection(cx).is_some_and(|kept| kept.members().next().is_none()) =>
+                    {
+                        key::CHEATS_COLLECTION_EMPTY
+                    }
+                    Scope::All | Scope::Collection(_) => key::CHEATS_NO_MATCH,
                 };
                 let row = h_flex()
                     .flex_wrap()
@@ -220,6 +231,7 @@ impl CheatList {
             button("refused-show", caption, Variant::Outline, Role::Neutral, Size::Sm, cx).on_press(cx.listener(|list, _, window, cx| {
                 let show = !list.only_refused;
                 list.clear_text(window, cx);
+                list.leave_edit(cx);
                 list.only_refused = show;
             }));
         Some(callout(Role::Warning, title).description(t(cx, key::CHEATS_REFUSED_BODY)).glyph(Icon::Warn.path()).action(show))

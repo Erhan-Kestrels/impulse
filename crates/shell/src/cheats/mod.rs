@@ -1,5 +1,4 @@
-//! The open game's cheat list: its rows, controls, collections and saved bar. The page and the HUD draw the same
-//! list; the collection editor it opens is a dialog of the window's host.
+//! The open game's cheat list: its rows, controls, collections and saved bar. The page and the HUD draw the same list.
 
 mod actions;
 mod collections;
@@ -11,6 +10,7 @@ mod list_menu;
 mod navigation;
 mod notes;
 mod owner;
+mod picked;
 mod printed;
 mod row;
 mod shown;
@@ -21,7 +21,8 @@ use std::sync::Arc;
 
 use client::library::{Game, GameId};
 use gpui_kit::{
-    App, Context, Entity, EventEmitter, IntoElement, Render, ScrollHandle, Subscription, Task, Window, component::input::InputState,
+    App, Context, Entity, EventEmitter, IntoElement, Pixels, Point, Render, ScrollHandle, Subscription, Task, Window,
+    component::input::InputState,
 };
 
 use crate::{
@@ -32,8 +33,8 @@ use crate::{
     trainer::{TrainerEvent, Trainers},
     ui::{flash::flash, input::filter_with, key, redraw_on, text::Texts},
 };
-use collections::CollectionEditor;
 pub use collections::DEFAULT_ICON;
+use collections::{Chosen, form::Form};
 use printed::Printed;
 pub use printed::{kinds_of, section};
 
@@ -41,10 +42,18 @@ pub use printed::{kinds_of, section};
 #[derive(PartialEq)]
 enum Menu {
     Cheat(usize),
+    /// A row's, of a right press.
+    Row(usize),
+    /// The collections of a row, under its marks.
+    Marks(usize),
+    /// The new collection's form.
+    New(Entity<Form>),
+    /// The edited collection's color and icon.
+    Look,
     Keys(usize, Option<Entity<keys::Adding>>),
 }
 
-/// The collection editor closed: whoever drew it takes the focus back.
+/// A collection's edit ended, with the name's field: whoever drew it takes the focus back.
 pub struct EditorClosed;
 
 pub struct CheatList {
@@ -57,18 +66,21 @@ pub struct CheatList {
     shown: Option<shown::Shown>,
     page_scroll: ScrollHandle,
     dock_scroll: ScrollHandle,
+    chips_scroll: ScrollHandle,
     edition: usize,
     filter: Entity<InputState>,
     menu: Option<Menu>,
+    // Where the rows' menu opened a new collection's form last.
+    form_at: Point<Pixels>,
     // The press-only button showing its confirmation.
     flashed: Option<(usize, Task<()>)>,
-    editor: Option<Entity<CollectionEditor>>,
+    chosen: Option<Chosen>,
     // In the HUD's MODS dock, which frames the list, with what its rows show; on the page, `None`.
     docked: Option<ModsChoices>,
     active_in: std::collections::HashSet<Option<crate::run::RunId>>,
     narrow_depth: Option<usize>,
     reveal: Option<usize>,
-    selection: Option<(usize, gpui_kit::SharedString)>,
+    picked: Option<picked::Picked>,
     tree_focus: gpui_kit::FocusHandle,
     /// Show them: only the live run's refused rows, until cleared.
     only_refused: bool,
@@ -112,7 +124,7 @@ impl CheatList {
             if matches!(event, LibraryEvent::Opened | LibraryEvent::Retrained(_)) {
                 // Another trainer's names: the old filter would hide them.
                 list.filter.update(cx, |filter, cx| filter.set_value("", window, cx));
-                list.drop_state(window, cx);
+                list.drop_state(cx);
                 list.print(cx);
                 list.follow_readout(cx);
             }
@@ -139,16 +151,18 @@ impl CheatList {
             shown: None,
             page_scroll: ScrollHandle::new(),
             dock_scroll: ScrollHandle::new(),
+            chips_scroll: ScrollHandle::new(),
             edition: 0,
             filter,
             menu: None,
+            form_at: Point::default(),
             flashed: None,
-            editor: None,
+            chosen: None,
             docked: None,
             active_in: Default::default(),
             narrow_depth: None,
             reveal: None,
-            selection: None,
+            picked: None,
             tree_focus: cx.focus_handle(),
             only_refused: false,
             visible: window.is_visible(),
@@ -186,13 +200,9 @@ impl CheatList {
         }
     }
 
-    /// Escape: the editor closes first, then the open menu; `false` when neither was open.
-    pub fn close_top(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
-        if let Some(editor) = self.editor.clone() {
-            editor.update(cx, |editor, cx| editor.close(window, cx));
-            return true;
-        }
-        self.close_menu(cx)
+    /// Escape: the open menu closes first, then several picked rows are let go, then an edit ends; `false` with none.
+    pub fn close_top(&mut self, cx: &mut Context<Self>) -> bool {
+        self.close_menu(cx) || self.let_go(cx) || self.leave_edit(cx)
     }
 
     fn close_menu(&mut self, cx: &mut Context<Self>) -> bool {
@@ -212,11 +222,9 @@ impl CheatList {
     }
 
     /// Closes what belongs to the window it was drawn in; what the list shows stays.
-    pub fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub fn close(&mut self, cx: &mut Context<Self>) {
         (self.menu, self.flashed) = (None, None);
-        if let Some(editor) = self.editor.take() {
-            editor.update(cx, |editor, cx| editor.close(window, cx));
-        }
+        self.leave_edit(cx);
         cx.notify();
     }
 
@@ -251,7 +259,7 @@ impl CheatList {
     /// The open game's cheat list as printed, made anew when another game opens or another copy shows.
     fn print(&mut self, cx: &mut Context<Self>) {
         self.shown = None;
-        self.selection = None;
+        self.picked = None;
         self.reveal = None;
         self.edition += 1;
         self.printed = self.selected(cx).and_then(|game| {
@@ -287,7 +295,7 @@ impl CheatList {
                 if printed.run != run {
                     printed.attempt(run);
                     self.edition += 1;
-                    self.drop_state(window, cx);
+                    self.drop_state(cx);
                 }
             }
         }
@@ -303,7 +311,7 @@ impl CheatList {
         match event {
             TrainerEvent::Installed(game) => {
                 if self.library.read(cx).open_id() == Some(game) {
-                    self.drop_state(window, cx);
+                    self.drop_state(cx);
                     self.print(cx);
                 }
             }
@@ -315,7 +323,8 @@ impl CheatList {
                 }
             }
             TrainerEvent::Set { sheet, index, value, .. } => {
-                if let Some(printed) = self.printed.as_mut().filter(|printed| printed.sheet == *sheet) {
+                let edits = self.edited(cx).is_some();
+                if let Some(printed) = self.printed.as_mut().filter(|printed| printed.sheet == *sheet && !edits) {
                     printed.put(*index, *value, window, cx);
                 }
             }
@@ -326,8 +335,12 @@ impl CheatList {
             }
             TrainerEvent::HotkeysSwitched(_) => {}
             TrainerEvent::Changed(game) => {
+                if self.chosen_is_gone(cx) {
+                    self.choose_collection(None, cx);
+                } else if self.edited(cx).is_some() {
+                    self.show_edited(window, cx);
                 // Live values arrive through Set. A pin or collection change must not discard drafts.
-                if !self.is_running(cx)
+                } else if !self.is_running(cx)
                     && let Some(printed) = self.printed.as_mut().filter(|printed| printed.game == *game)
                 {
                     // Its fields are made again with what is kept now.
@@ -337,14 +350,14 @@ impl CheatList {
         }
     }
 
-    /// The open menu, flash and editor are keyed by index, which means another cheat in another trainer; opened lines by
+    /// The open menu, flash and edit are keyed by index, which means another cheat in another trainer; opened lines by
     /// the trainer's ids.
-    fn drop_state(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.close(window, cx);
+    fn drop_state(&mut self, cx: &mut Context<Self>) {
+        self.close(cx);
         self.only_refused = false;
         self.active_in.remove(&None);
         self.reveal = None;
-        self.selection = None;
+        self.picked = None;
         self.shown = None;
     }
 

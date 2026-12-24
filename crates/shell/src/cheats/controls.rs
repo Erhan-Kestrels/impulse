@@ -1,6 +1,6 @@
 //! The control at the right of a cheat row, one per cheat kind, and the saved bar over the rows.
 
-use client::trainer::{Span, settle};
+use client::trainer::{Span, Step, settle};
 use gpui_kit::{
     AnyElement, App, Context, Entity, Focusable, Hsla, IntoElement, SharedString, Stateful, TextAlign, Window,
     component::{
@@ -88,15 +88,21 @@ pub(super) fn column(printed: &Printed, tk: &Tokens, size: Size) -> f32 {
 }
 
 impl CheatList {
+    /// To the game, or to the collection being edited.
     fn set_value(&mut self, index: usize, value: f64, cx: &mut Context<Self>) {
+        if self.edited(cx).is_some() {
+            return self.to_edited(cx, |sheet, collection| sheet.keep_member(index, value, collection));
+        }
         self.to_run(cx, |runs, run, cx| runs.set(run, index, value, cx));
     }
 
-    /// The cheat and its live value: the game's own report where its control shows that.
+    /// The cheat and the value it has where `set_value` goes: the game's own report where its control shows that.
     pub(super) fn current<'a>(&self, index: usize, cx: &'a App) -> Option<(&'a Cheat, f64)> {
         let sheet = self.sheet(cx)?;
         let cheat = sheet.cheats().get(index)?;
-        let value = if matches!(cheat.kind, Kind::Slider | Kind::Toggle | Kind::Selection) {
+        let value = if let Some(collection) = self.edited(cx) {
+            sheet.member_value(index, collection)
+        } else if matches!(cheat.kind, Kind::Slider | Kind::Toggle | Kind::Selection) {
             sheet.current(index, self.runs.read(cx).latest(&self.printed.as_ref()?.game, index, cx))
         } else {
             sheet.values[index]
@@ -128,9 +134,13 @@ impl CheatList {
         }
         let (text, args) =
             (cheat.kind == Kind::Text, model::Args { size: cheat.args.size, bytes: cheat.args.bytes, ..model::Args::default() });
-        let saved = self.shown.as_ref().and_then(|shown| shown.saved.get(&index));
-        let value = if let Some(&(saved, _)) = saved {
-            saved
+        let Some(shown) = &self.shown else { return };
+        let kept = shown.kept.get(&index);
+        if shown.editing && kept.is_none() {
+            return;
+        }
+        let value = if let Some(&kept) = kept {
+            kept
         } else if cheat.kind == Kind::Slider {
             let report = self.runs.read(cx).readout(&printed.game, cx).and_then(|r| r.read(cx).value(index));
             sheet.current(index, report)
@@ -225,14 +235,14 @@ impl CheatList {
 
     /// The typed value as the control sets it; `Set` then shows it, else the field shows the value again.
     fn typed(&mut self, index: usize, input: &Entity<InputState>, window: &mut Window, cx: &mut Context<Self>) {
-        let running = self.is_running(cx);
+        let settable = self.is_running(cx) || self.edited(cx).is_some();
         let Some((cheat, now)) = self.current(index, cx) else { return };
         if cheat.args.button.is_some() {
             return;
         }
         let Some(field) = self.printed.as_ref().and_then(|p| p.fields.get(&index)) else { return };
         // A report during focus must not turn an untouched blur into a write.
-        if running
+        if settable
             && let Some(value) = field_value(input, cheat, field.shown, cx)
             && number(value) != number(field.shown)
             && number(value) != number(now)
@@ -251,7 +261,8 @@ impl CheatList {
         let widths = Widths::of(list);
         let cheat = &sheet.cheats()[index];
         let name = printed.rows[index].name.clone();
-        let live = draw.live && sheet.is_live(index);
+        let live =
+            (draw.live && sheet.is_live(index)) || (draw.editing && self.edited(cx).is_some_and(|kept| kept.mods.contains_key(&cheat.id)));
         let value_color = if live { tk.color.accent.ink } else { tk.color.text_3 };
         match cheat.kind {
             Kind::Toggle => match list {
@@ -368,10 +379,16 @@ impl CheatList {
             .size(px(height(tk, size)))
             .px_0()
             .child(icon(glyph.path(), 12., tk.color.text_2))
-            .on_press_unless(
-                !running,
-                self.action(cx, move |list, _, _, cx| list.to_run(cx, |runs, run, cx| runs.step(run, index, slot, cx))),
-            )
+            .on_press_unless(!running, self.action(cx, move |list, _, _, cx| list.step(index, slot, cx)))
+    }
+
+    fn step(&mut self, index: usize, slot: usize, cx: &mut Context<Self>) {
+        let Some((now, sheet)) = self.edited(cx).and(self.current(index, cx)).zip(self.sheet(cx)) else {
+            return self.to_run(cx, |runs, run, cx| runs.step(run, index, slot, cx));
+        };
+        if let Some(Step::Set(value)) = sheet.step_from(index, slot, now.1) {
+            self.set_value(index, value, cx);
+        }
     }
 
     /// A button with no state of its own: it confirms the press for a moment.

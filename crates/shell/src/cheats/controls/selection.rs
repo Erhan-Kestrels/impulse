@@ -70,9 +70,10 @@ impl CheatList {
 
     fn choose(&mut self, index: usize, current: usize, pick: Option<usize>, cx: &mut Context<Self>) {
         let Some(sheet) = self.sheet(cx) else { return };
+        let value = self.edited(cx).map_or(sheet.values[index], |collection| sheet.member_value(index, collection));
         let Some(printed) = &mut self.printed else { return };
         let args = &sheet.cheats()[index].args;
-        if let Some(option) = choice(&mut printed.picks, index, args, current, sheet.values[index], pick)
+        if let Some(option) = choice(&mut printed.picks, index, args, current, value, pick)
             && let Some(value) = args.option_value(option)
         {
             self.set_value(index, value, cx);

@@ -10,6 +10,9 @@ The newest entry must match the version in `Cargo.toml`. A `-pre` build reads th
 - Mass Effect Legendary Edition and other collections in one install list each game's .exe in ⋯. Each remembers its own trainer and Cheat Engine table.
 - With Save on, a mark shows which mods the trainer doesn't let Save keep.
 - With the game closed, the Saved tab shows what comes back at the next start and lets you take mods out.
+- A click on a collection now shows its mods instead of turning them on. Activate turns it on and turns off the one before it; with Save on it comes back at the next start.
+- Edit a collection's mods, values, name, color and icon, also with the game closed.
+- Right-click a mod to pin it or change its collections. Ctrl and Shift pick several mods at once.
 - Menus, windows and the map flow out of what you press, and back into it.
 - The mark on tabs, switches and options glides to your pick.
 - Settings pages, trainers and tables, and games slide into one another.
@@ -22,6 +25,7 @@ The newest entry must match the version in `Cargo.toml`. A `-pre` build reads th
 - Where several pins on a map share one entry, Track goes to the pin you picked.
 - A library of 10,000 games opens on the phone. It was too large to send.
 - The minimap in the open overlay follows you.
+- The hotkeys window of a mod no longer goes empty as it closes, and its arrow points at the button.
 
 ### Performance
 

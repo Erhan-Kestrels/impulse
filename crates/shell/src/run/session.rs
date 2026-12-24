@@ -78,10 +78,10 @@ impl Runs {
         self.follow_map();
         let kept = self.trainers.update(cx, |trainers, cx| {
             trainers.reset(sheet, cx);
-            trainers.saved_mods(sheet)
+            Some((trainers.active_kept(sheet), trainers.saved_mods(sheet)?))
         });
-        for (index, value) in kept.into_iter().flatten() {
-            self.set(id, index, value, cx);
+        if let Some(kept) = kept {
+            self.switch(id, sheet, kept, cx);
         }
         if first {
             cx.emit(GameEvent::Live);

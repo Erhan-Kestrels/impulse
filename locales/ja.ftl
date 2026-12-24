@@ -398,18 +398,42 @@ cheats-menu-reset-filters = すべてのカテゴリを表示
 cheats-reset-hotkeys-ask = { $name } に割り当てたキーをすべてトレーナーの初期設定に戻します。
 cheats-menu-unset-hotkeys = すべてのホットキーを解除
 cheats-unset-hotkeys-ask = トレーナーの初期設定を含め、{ $name } のキー割り当てをすべて解除します。
-cheats-collections-empty = コレクションがありません：チート項目をONにして + を押してください
-cheats-collect-tip = 現在有効になっているチート項目をコレクションとして保存します。
+# cheats-collection-empty = Empty: right-click a mod to add it, or press Edit
 cheats-edit = 編集
 cheats-delete = 削除
 cheats-name-field = 名前
 cheats-cancel = キャンセル
 cheats-name = 名前
 cheats-icon = アイコン
-# Optional selector: $count
-cheats-collection-mods = { $mods } 件のチート項目
-cheats-edit-collection = コレクションを編集
+# cheats-color = Color
+# cheats-look = Color and icon
+# cheats-create = Create
+# cheats-collect-live = { $count ->
+#     [one] Add the mod that is on
+#    *[other] Add the { $count } mods that are on
+# }
+# cheats-collection-with = { $count ->
+#     [one] With { $count } mod
+#    *[other] With { $count } mods
+# }
+# cheats-edited = { $count ->
+#     [one] { $count } mod · game unchanged
+#    *[other] { $count } mods · game unchanged
+# }
+# cheats-take = Take from the game
+# cheats-take-tip = The mods that are on now, with their values
+# cheats-done = Done
+# cheats-only-shown = only shown
+# cheats-activate = Activate
+# cheats-turn-off = Turn off
+# cheats-start-first = Start the game first
+# cheats-delete-collection = Delete collection
+# cheats-delete-collection-ask = Delete { $name }? Its mods stay as they are.
+# cheats-collections = Collections
+# cheats-several = { $name } ({ $count })
+# cheats-leave = Remove from { $name }
 cheats-new-collection = 新しいコレクション
+# cheats-new-collection-of = New collection…
 cheats-pin = 固定
 cheats-unpin = 固定を解除
 cheats-waits = 先に { $name } をONにしてください

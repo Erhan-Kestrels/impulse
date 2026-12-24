@@ -463,23 +463,42 @@ cheats-menu-reset-filters = Показати всі категорії
 cheats-reset-hotkeys-ask = Усі призначені вами клавіші для { $name } повернуться до стандартних у трейнері.
 cheats-menu-unset-hotkeys = Очистити всі гарячі клавіші
 cheats-unset-hotkeys-ask = Усі гарячі клавіші для { $name } буде знято, зокрема стандартні.
-cheats-collections-empty = Колекцій немає: увімкніть потрібні моди й натисніть +
-cheats-collect-tip = Збережіть у колекцію моди, які зараз увімкнено.
+# cheats-collection-empty = Empty: right-click a mod to add it, or press Edit
 cheats-edit = Змінити
 cheats-delete = Видалити
 cheats-name-field = назва
 cheats-cancel = Скасувати
 cheats-name = Назва
 cheats-icon = Значок
-# Optional selector: $count
-cheats-collection-mods = { $count ->
-    [one] { $mods } мод
-    [few] { $mods } моди
-    [many] { $mods } модів
-   *[other] { $mods } мода
-}
-cheats-edit-collection = Змінити колекцію
+# cheats-color = Color
+# cheats-look = Color and icon
+# cheats-create = Create
+# cheats-collect-live = { $count ->
+#     [one] Add the mod that is on
+#    *[other] Add the { $count } mods that are on
+# }
+# cheats-collection-with = { $count ->
+#     [one] With { $count } mod
+#    *[other] With { $count } mods
+# }
+# cheats-edited = { $count ->
+#     [one] { $count } mod · game unchanged
+#    *[other] { $count } mods · game unchanged
+# }
+# cheats-take = Take from the game
+# cheats-take-tip = The mods that are on now, with their values
+# cheats-done = Done
+# cheats-only-shown = only shown
+# cheats-activate = Activate
+# cheats-turn-off = Turn off
+# cheats-start-first = Start the game first
+# cheats-delete-collection = Delete collection
+# cheats-delete-collection-ask = Delete { $name }? Its mods stay as they are.
+# cheats-collections = Collections
+# cheats-several = { $name } ({ $count })
+# cheats-leave = Remove from { $name }
 cheats-new-collection = Нова колекція
+# cheats-new-collection-of = New collection…
 cheats-pin = Закріпити
 cheats-unpin = Відкріпити
 cheats-waits = Спершу ввімкніть «{ $name }»

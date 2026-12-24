@@ -411,18 +411,42 @@ cheats-menu-reset-filters = แสดงทุกหมวดหมู่
 cheats-reset-hotkeys-ask = ปุ่มลัดทั้งหมดที่คุณตั้งไว้สำหรับ { $name } จะกลับเป็นค่าเดิมของเทรนเนอร์
 cheats-menu-unset-hotkeys = ถอดปุ่มลัดทั้งหมด
 cheats-unset-hotkeys-ask = จะไม่มีปุ่มลัดใดของ { $name } เหลืออยู่ รวมถึงปุ่มเดิมของเทรนเนอร์ด้วย
-cheats-collections-empty = ยังไม่มีชุด: เปิดม็อดที่ต้องการ แล้วกด +
-cheats-collect-tip = เก็บม็อดที่เปิดอยู่ตอนนี้เป็นชุด
+# cheats-collection-empty = Empty: right-click a mod to add it, or press Edit
 cheats-edit = แก้ไข
 cheats-delete = ลบ
 cheats-name-field = ชื่อ
 cheats-cancel = ยกเลิก
 cheats-name = ชื่อ
 cheats-icon = ไอคอน
-# Optional selector: $count
-cheats-collection-mods = { $mods } ม็อด
-cheats-edit-collection = แก้ไขชุด
+# cheats-color = Color
+# cheats-look = Color and icon
+# cheats-create = Create
+# cheats-collect-live = { $count ->
+#     [one] Add the mod that is on
+#    *[other] Add the { $count } mods that are on
+# }
+# cheats-collection-with = { $count ->
+#     [one] With { $count } mod
+#    *[other] With { $count } mods
+# }
+# cheats-edited = { $count ->
+#     [one] { $count } mod · game unchanged
+#    *[other] { $count } mods · game unchanged
+# }
+# cheats-take = Take from the game
+# cheats-take-tip = The mods that are on now, with their values
+# cheats-done = Done
+# cheats-only-shown = only shown
+# cheats-activate = Activate
+# cheats-turn-off = Turn off
+# cheats-start-first = Start the game first
+# cheats-delete-collection = Delete collection
+# cheats-delete-collection-ask = Delete { $name }? Its mods stay as they are.
+# cheats-collections = Collections
+# cheats-several = { $name } ({ $count })
+# cheats-leave = Remove from { $name }
 cheats-new-collection = ชุดใหม่
+# cheats-new-collection-of = New collection…
 cheats-pin = ปักหมุด
 cheats-unpin = เลิกปักหมุด
 cheats-waits = เปิด { $name } ก่อน

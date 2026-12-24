@@ -1,7 +1,7 @@
 //! The saved bar over the rows, the game's save switch and the reset, and a row's value on the Saved tab.
 
 use client::library::GameId;
-use gpui_kit::{App, Context, IntoElement, SharedString, component::h_flex, prelude::*};
+use gpui_kit::{AnyElement, App, Context, IntoElement, SharedString, component::h_flex, div, prelude::*};
 use model::{Cheat, Kind};
 use tweak_ui::{
     Role, Text, tokens,
@@ -17,7 +17,7 @@ use crate::{
     },
 };
 
-pub(in crate::cheats) fn saved_label(cheat: &Cheat, row: &Row, value: f64, cx: &App) -> SharedString {
+fn label(cheat: &Cheat, row: &Row, value: f64, cx: &App) -> SharedString {
     match cheat.kind {
         Kind::Toggle => t(cx, if value == 0. { key::OFF } else { key::ON }),
         Kind::Selection => cheat.args.option_index(value).map(|at| row.options[at].clone()).unwrap_or_default(),
@@ -67,13 +67,27 @@ impl CheatList {
             )
     }
 
+    /// A member's value while its collection is edited: a switch is on by being one, an action is only shown.
+    pub(in crate::cheats) fn member_value(&self, draw: &Draw, index: usize, cx: &Context<Self>) -> AnyElement {
+        let said = match draw.sheet.cheats()[index].kind {
+            _ if !draw.sheet.collects(index) => key::CHEATS_ONLY_SHOWN,
+            Kind::Toggle => match draw.kept.get(&index) {
+                Some(&value) if value != 0. => key::ON,
+                Some(_) => key::CHEATS_ONLY_SHOWN,
+                None => return div().into_any_element(),
+            },
+            _ => return self.control(draw, index, true, cx),
+        };
+        text(Text::Meta, t(cx, said), cx).text_color(tokens(cx).color.text_3).into_any_element()
+    }
+
     /// What it comes back with, and the way out. A value whose freeze alone is saved has the way out only.
     pub(in crate::cheats) fn saved_value(&self, draw: &Draw, index: usize, cx: &Context<Self>) -> impl IntoElement {
         let tk = tokens(cx);
-        let said = draw.saved.get(&index).map(|(_, said)| said.clone());
+        let said = draw.kept.get(&index).map(|&value| label(&draw.sheet.cheats()[index], &draw.printed.rows[index], value, cx));
         let said = said.map(|said| clipped(("saved", index), Text::Name, said).min_w_0().text_color(tk.color.accent.ink));
         let leave = icon_button(("unsave", index), t(cx, key::CHEATS_UNSAVE), icon(Icon::Close.path(), 13., tk.color.text_3), 24., cx)
-            .on_press(self.action(cx, move |list, _, _, cx| list.to_trainer(cx, |trainers, game, cx| trainers.unsave(game, index, cx))))
+            .on_press(self.action(cx, move |list, _, _, cx| list.to_trainer(cx, |trainers, game, cx| trainers.unsave(game, &[index], cx))))
             .tipped();
         h_flex().min_w_0().gap(tk.u(1.5)).children(said).child(leave)
     }
