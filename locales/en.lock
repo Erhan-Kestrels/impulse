@@ -1230,7 +1230,6 @@ plugins-alpha-hint d09fc820fb763cfb
 update-title 3a563cf1b02064c0
 update-state-idle db3ce0a5e80ae5b4
 update-state-current 330ef0e931f6208f
-update-state-skipped a0157c5459d91c3a
 update-state-checking f70761040d48218d
 update-state-available d09a6cc98a1a7750
 update-state-available-unreached 934a472a9bd325d4
@@ -1250,14 +1249,14 @@ update-title-available 82ade7035f1e8b46
 update-title-new 51f00123fd137ab0
 update-from-to 7d92d37830a7d7b7
 update-later 14ab0401175e1020
-update-skip 0e14fa8ba91500c4
 update-restart cb631b77a94c016c
 update-close 7b4736a103786e40
 update-busy c0880337ccc87f01
 update-no-notes 16df96418b93df94
 update-chip-available 503c8c6588a2bbb7
 update-chip-downloading 6f95f63c54b1e16f
-update-chip-ready e7bbb79e5b8de33d
+update-ask-title ead9395b73abfd2b
+update-ask 9b8059758f30cb63
 update-changelog-hint a3297c09c469ef37
 update-open 3d8ceadb964b9fbe
 help fa659e014744d326

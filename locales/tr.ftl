@@ -378,7 +378,7 @@ cheats-no-visible-match = Görünür kategorilerde eşleşme yok
 cheats-no-match = Eşleşen hile yok
 cheats-no-pinned = Eşleşen sabitlenmiş hile yok
 cheats-no-active = Eşleşen açık hile yok
-# cheats-no-saved = No saved mods match
+cheats-no-saved = Eşleşen kayıtlı hile yok
 cheats-updated = Oyun güncellendi
 cheats-updated-body = Oyunun sürümü trainerın desteklediği sürümden daha yeni. Trainer güncellenene kadar bazı hileler çalışmayabilir.
 cheats-retired = Güncellenmeyen trainer
@@ -411,8 +411,8 @@ cheats-save = Kaydet
 # Optional selector: $count
 cheats-saved = { $saved } kayıtlı
 cheats-save-tip = Oturumu bitirirken açık bıraktığın hileler sonraki oturumda yeniden açılır.
-# cheats-unsaved = The trainer doesn't let Save keep this mod.
-# cheats-unsave = Remove from saved
+cheats-unsaved = Trainer bu hilenin Kaydet ile saklanmasına izin vermiyor.
+cheats-unsave = Kayıtlılardan kaldır
 cheats-reset = Sıfırla
 cheats-reset-all = Tümünü sıfırla
 cheats-clear-saved = Kayıtlıları temizle
@@ -429,42 +429,42 @@ cheats-menu-reset-filters = Tüm kategorileri göster
 cheats-reset-hotkeys-ask = { $name } için atadığın tüm tuşlar trainerın kendi varsayılanına döner.
 cheats-menu-unset-hotkeys = Tüm kısayolları kaldır
 cheats-unset-hotkeys-ask = { $name } için hiçbir tuş atanmış kalmaz, trainerın kendi tuşları da dahil.
-# cheats-collection-empty = Empty: right-click a mod to add it, or press Edit
+cheats-collection-empty = Boş: eklemek için bir hileye sağ tıkla veya Düzenle'ye bas
 cheats-edit = Düzenle
 cheats-delete = Sil
 cheats-name-field = ad
 cheats-cancel = İptal
 cheats-name = Ad
 cheats-icon = Simge
-# cheats-color = Color
-# cheats-look = Color and icon
-# cheats-create = Create
-# cheats-collect-live = { $count ->
-#     [one] Add the mod that is on
-#    *[other] Add the { $count } mods that are on
-# }
-# cheats-collection-with = { $count ->
-#     [one] With { $count } mod
-#    *[other] With { $count } mods
-# }
-# cheats-edited = { $count ->
-#     [one] { $count } mod · game unchanged
-#    *[other] { $count } mods · game unchanged
-# }
-# cheats-take = Take from the game
-# cheats-take-tip = The mods that are on now, with their values
-# cheats-done = Done
-# cheats-only-shown = only shown
-# cheats-activate = Activate
-# cheats-turn-off = Turn off
-# cheats-start-first = Start the game first
-# cheats-delete-collection = Delete collection
-# cheats-delete-collection-ask = Delete { $name }? Its mods stay as they are.
-# cheats-collections = Collections
-# cheats-several = { $name } ({ $count })
-# cheats-leave = Remove from { $name }
+cheats-color = Renk
+cheats-look = Renk ve simge
+cheats-create = Oluştur
+cheats-collect-live = { $count ->
+    [one] Açık olan hileyi ekle
+   *[other] Açık olan { $count } hileyi ekle
+}
+cheats-collection-with = { $count ->
+    [one] { $count } hile ile
+   *[other] { $count } hile ile
+}
+cheats-edited = { $count ->
+    [one] { $count } hile · oyunda değişiklik yok
+   *[other] { $count } hile · oyunda değişiklik yok
+}
+cheats-take = Oyundan al
+cheats-take-tip = Şu an açık olan hileler ve değerleri
+cheats-done = Bitti
+cheats-only-shown = yalnızca gösterilir
+cheats-activate = Aç
+cheats-turn-off = Kapat
+cheats-start-first = Önce oyunu başlat
+cheats-delete-collection = Koleksiyonu sil
+cheats-delete-collection-ask = { $name } silinsin mi? Hileleri olduğu gibi kalır.
+cheats-collections = Koleksiyonlar
+cheats-several = { $name } ({ $count })
+cheats-leave = { $name } koleksiyonundan kaldır
 cheats-new-collection = Yeni koleksiyon
-# cheats-new-collection-of = New collection…
+cheats-new-collection-of = Yeni koleksiyon…
 cheats-pin = Sabitle
 cheats-unpin = Sabitlemeyi kaldır
 cheats-waits = Önce { $name } açılmalı
@@ -783,7 +783,7 @@ map-keys-game = Oyun öndeyken
 map-pin-off = Olduğun yeri işaretlemek için oyunu başlat
 map-follow-off = Takip etmek için oyunu başlat
 map-teleport-off = Işınlanmak için oyunu başlat
-# map-teleport-no-height = The trainer has not told your height
+map-teleport-no-height = Trainer yüksekliğini henüz bildirmedi
 map-this-spot = Bu nokta
 map-pin-name-new = İşaretim { $number }
 map-teleported = Işınlanıldı
@@ -1363,7 +1363,6 @@ plugins-alpha-hint = Eklentiler deneysel. Biçim değişebilir ve bir eklenti g�
 update-title = Güncellemeler
 update-state-idle = sürüm { $version }
 update-state-current = en son sürümdesin, { $version }
-update-state-skipped = { $version } sürümü atlandı: Şimdi denetle onu yeniden sunar
 update-state-checking = güncellemeler aranıyor...
 update-state-available = { $version } sürümü hazır
 update-state-available-unreached = { $version } sürümü hazır, ancak sürüm listesine ulaşılamadı
@@ -1383,14 +1382,14 @@ update-title-available = Güncelleme var
 update-title-new = { $version } sürümünde yeniler
 update-from-to = { $current } sürümünden { $latest } sürümüne
 update-later = Sonra
-update-skip = Bu sürümü atla
 update-restart = Şimdi yeniden başlat
 update-close = Kapat
 update-busy = bir trainer çalışıyor: güncelleme Impulse'tan çıkınca kurulur
 update-no-notes = sürüm notu yok
 update-chip-available = Güncelle { $version }
 update-chip-downloading = İndiriliyor...
-update-chip-ready = Güncellemek için yeniden başlat
+update-ask-title = { $version } sürümüne güncellemek için yeniden başlatılsın mı?
+update-ask = Aksi halde güncelleme Impulse'tan çıkınca kurulur.
 update-changelog-hint = her sürümde neyin değiştiği
 update-open = Aç
 
@@ -1631,7 +1630,7 @@ panel-section-unsupported-found = { $count } desteklenmiyor
 panel-cheat-pin = Sabitle: { $name }
 panel-cheat-unpin = Sabitlemeyi kaldır: { $name }
 panel-cheat-keys = Kısayollar: { $keys }
-# panel-cheat-collections = Collections: { $names }
+panel-cheat-collections = Koleksiyonlar: { $names }
 panel-off = Kapalı
 panel-on = Açık
 panel-cheat-waits = Önce { $name } açılmalı
@@ -1640,10 +1639,10 @@ panel-cheat-refused = Uygulanmadı
 panel-cheat-sent = Gönderilen: { $value }
 panel-cheat-game = Oyun { $value }
 panel-actions-reset = Sıfırla
-# panel-collections-all = All
-# panel-collections-activate = Activate
-# panel-collections-off = Turn off
-# panel-collections-empty = No mods in it yet
+panel-collections-all = Tümü
+panel-collections-activate = Aç
+panel-collections-off = Kapat
+panel-collections-empty = Henüz hile yok
 panel-reset-title = Tüm hileler kapatılsın mı?
 panel-reset-body = Tüm hileler şimdi kapanır. Sabitlemeler ve koleksiyonlar kalır.
 panel-cancel = İptal

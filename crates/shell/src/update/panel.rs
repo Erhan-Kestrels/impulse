@@ -104,12 +104,11 @@ fn state_text(status: &Status, current: &Version, unreached: bool, cx: &App) -> 
         Status::Available(version) if unreached => with(key::UPDATE_STATE_AVAILABLE_UNREACHED, version),
         Status::Idle => with(key::UPDATE_STATE_IDLE, current),
         Status::Current => with(key::UPDATE_STATE_CURRENT, current),
-        Status::Skipped(version) => with(key::UPDATE_STATE_SKIPPED, version),
         Status::Checking => t(cx, key::UPDATE_STATE_CHECKING),
         Status::Available(version) => with(key::UPDATE_STATE_AVAILABLE, version),
         Status::Downloading(version) => with(key::UPDATE_STATE_DOWNLOADING, version),
         Status::Ready(version) => with(key::UPDATE_STATE_READY, version),
         Status::CheckFailed => t(cx, key::UPDATE_CHECK_FAILED),
-        Status::InstallFailed => t(cx, key::UPDATE_INSTALL_FAILED),
+        Status::InstallFailed(_) => t(cx, key::UPDATE_INSTALL_FAILED),
     }
 }

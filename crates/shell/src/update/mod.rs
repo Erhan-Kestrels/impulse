@@ -35,12 +35,8 @@ struct Saved {
     feed: String,
     etag: Option<String>,
     releases: Vec<Release>,
-    /// The newest version whose offer was shown.
-    offered: Option<Version>,
     /// The build whose notes were shown.
     shown: Option<Version>,
-    /// SKIP THIS VERSION: it and every older one are not offered; CHECK NOW lifts it.
-    skipped: Option<Version>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -60,13 +56,11 @@ pub enum Status {
     Idle,
     Checking,
     Current,
-    /// The newest release is one the user skipped.
-    Skipped(Version),
     Available(Version),
     Downloading(Version),
     Ready(Version),
     CheckFailed,
-    InstallFailed,
+    InstallFailed(Version),
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -107,8 +101,6 @@ pub struct Updates {
     busy: Option<Busy>,
     failed: Option<Failed>,
     checked: bool,
-    /// CHECK NOW was pressed since start, whatever came of it.
-    asked: bool,
     /// The auto-check is on (`!no_update_check`); kept to see it switched.
     watching: bool,
     /// The release in `<exe>.new`, waiting for the swap.
@@ -156,7 +148,6 @@ impl Updates {
             busy: None,
             failed: None,
             checked: false,
-            asked: false,
             watching,
             staged: None,
             task: Task::ready(()),
@@ -192,29 +183,21 @@ impl Updates {
 
     pub fn status(&self) -> Status {
         let newest = self.latest().map(|release| release.version.clone());
-        let skipped = self.saved.skipped.clone().filter(|version| version.cmp_precedence(&self.current).is_gt());
-        match (self.busy, newest, skipped) {
-            (Some(Busy::Checking), ..) => Status::Checking,
-            (Some(Busy::Downloading), Some(version), _) => Status::Downloading(version),
-            (_, Some(version), _) if self.ready().is_some() => Status::Ready(version),
-            (_, Some(_), _) if self.failed == Some(Failed::Install) => Status::InstallFailed,
-            (_, Some(version), _) => Status::Available(version),
-            (_, None, Some(version)) => Status::Skipped(version),
-            (_, None, None) if self.failed == Some(Failed::Check) => Status::CheckFailed,
-            (_, None, None) if self.checked => Status::Current,
-            (_, None, None) => Status::Idle,
+        match (self.busy, newest) {
+            (Some(Busy::Checking), _) => Status::Checking,
+            (Some(Busy::Downloading), Some(version)) => Status::Downloading(version),
+            (_, Some(version)) if self.ready().is_some() => Status::Ready(version),
+            (_, Some(version)) if self.failed == Some(Failed::Install) => Status::InstallFailed(version),
+            (_, Some(version)) => Status::Available(version),
+            (_, None) if self.failed == Some(Failed::Check) => Status::CheckFailed,
+            (_, None) if self.checked => Status::Current,
+            (_, None) => Status::Idle,
         }
     }
 
     /// The last check did not reach the feed, whatever is still on offer from before.
     pub fn unreached(&self) -> bool {
         self.failed == Some(Failed::Check)
-    }
-
-    /// Whether an offer shows unasked (a dialog, the status bar's chip): with the auto-check off Impulse stays quiet
-    /// until the user asks with CHECK NOW.
-    pub fn announces(&self) -> bool {
-        self.asked || self.watching
     }
 
     /// The markdown a dialog shows; empty when there is nothing to say.
@@ -227,25 +210,17 @@ impl Updates {
         .into()
     }
 
-    /// What to show unasked: the notes of the build the user just got, else an offer they have not seen.
-    pub fn due(&self) -> Option<Mode> {
+    /// The user just got this build and has not seen its notes.
+    pub fn is_news(&self) -> bool {
         // By version: the release after its pre-release has the same notes.
         let unseen = self.saved.shown.as_ref().map(updater::base) != Some(updater::base(&self.current));
-        if unseen && !notes::of(&self.sections, &self.current).is_empty() {
-            return Some(Mode::New);
-        }
-        let newest = self.latest().filter(|_| self.announces())?;
-        (self.saved.offered.as_ref() != Some(&newest.version)).then_some(Mode::Available)
+        unseen && !notes::of(&self.sections, &self.current).is_empty()
     }
 
-    /// The dialog is up: it does not come again unasked.
-    pub fn acknowledge(&mut self, mode: Mode) {
-        let (current, newest) = (self.current.clone(), self.latest().map(|release| release.version.clone()));
-        match mode {
-            Mode::Available => self.saved.edit(|saved| saved.offered = newest),
-            Mode::New => self.saved.edit(|saved| saved.shown = Some(current)),
-            Mode::Changelog => {}
-        }
+    /// This build's notes are up: they do not come again unasked.
+    pub fn seen(&mut self) {
+        let current = self.current.clone();
+        self.saved.edit(|saved| saved.shown = Some(current));
     }
 
     pub fn present(&mut self, mode: Mode, cx: &mut Context<Self>) {
@@ -264,32 +239,13 @@ impl Updates {
         }
     }
 
-    /// SKIP THIS VERSION: nothing more is said of the newest release; a newer one is offered as ever.
-    pub fn skip(&mut self, cx: &mut Context<Self>) {
-        if let Some(version) = self.latest().map(|release| release.version.clone()) {
-            self.set_skipped(Some(version), cx);
-        }
-    }
-
-    fn set_skipped(&mut self, version: Option<Version>, cx: &mut Context<Self>) {
-        self.saved.edit(|saved| saved.skipped = version);
-        self.recount();
-        cx.notify();
-    }
-
-    /// CHECK NOW: asks whatever the auto-check says, offers a skipped version again, and fetches a release on offer.
+    /// CHECK NOW: asks whatever the auto-check says and opens the notes of a release on offer.
     pub fn check(&mut self, cx: &mut Context<Self>) {
-        if self.busy.is_some() {
-            return;
-        }
-        self.asked = true;
-        if self.saved.skipped.is_some() {
-            self.set_skipped(None, cx);
-        }
-        self.ask(cx);
+        self.ask(true, cx);
     }
 
-    fn ask(&mut self, cx: &mut Context<Self>) {
+    /// `by_hand`: by the user, who gets the answer in a dialog; one found by itself only shows in the status bar.
+    fn ask(&mut self, by_hand: bool, cx: &mut Context<Self>) {
         if self.busy.is_some() {
             return;
         }
@@ -300,18 +256,18 @@ impl Updates {
         self.task = cx.spawn(async move |updates, cx| {
             let asked = feed.clone();
             let answer = unblock(move || updater::check(&asked, etag.as_deref())).await;
-            updates.update(cx, |updates, cx| updates.checked_in(feed, answer, cx)).ok();
+            updates.update(cx, |updates, cx| updates.checked_in(feed, answer, by_hand, cx)).ok();
         });
         cx.notify();
     }
 
     fn auto(&mut self, cx: &mut Context<Self>) {
         if self.watching {
-            self.ask(cx);
+            self.ask(false, cx);
         }
     }
 
-    fn checked_in(&mut self, feed: String, answer: Result<Check>, cx: &mut Context<Self>) {
+    fn checked_in(&mut self, feed: String, answer: Result<Check>, by_hand: bool, cx: &mut Context<Self>) {
         self.busy = None;
         let reached = answer.is_ok();
         let next = match &answer {
@@ -342,6 +298,9 @@ impl Updates {
         // A known offer is not fetched on a feed that did not answer: it may be gone.
         if reached {
             self.fetch(cx);
+            if by_hand && self.latest().is_some() {
+                self.present(Mode::Available, cx);
+            }
         }
         cx.notify();
     }
@@ -374,7 +333,7 @@ impl Updates {
             Ok(()) => self.staged = Some(release),
             Err(e) => {
                 log::warn!("update download: {e:#}");
-                // A download the offer has left behind (a skip, a channel) says nothing of the one now on offer.
+                // A download the offer has left behind (another channel) says nothing of the one now on offer.
                 if self.is_newest(&release) {
                     self.failed = Some(Failed::Install);
                 }
@@ -410,7 +369,8 @@ impl Updates {
             self.auto(cx);
         } else {
             self.recount();
-            if self.announces() {
+            // Before a first look nothing is fetched: with the auto-check off it is the user's to ask.
+            if self.checked {
                 self.fetch(cx);
             }
         }
@@ -426,7 +386,7 @@ impl Updates {
     fn recount(&mut self) {
         let (feed, channel) = &self.selected;
         self.offer = match self.saved.feed == *feed {
-            true => updater::newer(&self.saved.releases, &self.current, *channel, self.saved.skipped.as_ref()),
+            true => updater::newer(&self.saved.releases, &self.current, *channel),
             false => Vec::new(),
         };
         self.publish();

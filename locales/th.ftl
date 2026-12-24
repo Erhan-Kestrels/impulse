@@ -366,7 +366,7 @@ cheats-no-visible-match = ไม่พบในหมวดหมู่ที่
 cheats-no-match = ไม่มีม็อดที่ตรงกับตัวกรอง
 cheats-no-pinned = ไม่มีม็อดปักหมุดที่ตรงกัน
 cheats-no-active = ไม่มีม็อดที่เปิดอยู่ตรงกัน
-# cheats-no-saved = No saved mods match
+cheats-no-saved = ไม่มีม็อดที่บันทึกไว้ตรงกัน
 cheats-updated = เกมอัปเดตแล้ว
 cheats-updated-body = บิลด์นี้ใหม่กว่าที่เทรนเนอร์รองรับ ม็อดอาจใช้ไม่ได้จนกว่าจะอัปเดตเทรนเนอร์
 cheats-retired = เทรนเนอร์เลิกอัปเดตแล้ว
@@ -396,8 +396,8 @@ cheats-save = บันทึก
 # Optional selector: $count
 cheats-saved = บันทึกแล้ว { $saved }
 cheats-save-tip = ม็อดที่เปิดค้างไว้ตอนจบ จะเปิดอีกครั้งในรอบถัดไป
-# cheats-unsaved = The trainer doesn't let Save keep this mod.
-# cheats-unsave = Remove from saved
+cheats-unsaved = เทรนเนอร์ไม่รองรับการบันทึกม็อดนี้
+cheats-unsave = เอาออกจากที่บันทึกไว้
 cheats-reset = รีเซ็ต
 cheats-reset-all = รีเซ็ตทั้งหมด
 cheats-clear-saved = ล้างที่บันทึกไว้
@@ -411,42 +411,39 @@ cheats-menu-reset-filters = แสดงทุกหมวดหมู่
 cheats-reset-hotkeys-ask = ปุ่มลัดทั้งหมดที่คุณตั้งไว้สำหรับ { $name } จะกลับเป็นค่าเดิมของเทรนเนอร์
 cheats-menu-unset-hotkeys = ถอดปุ่มลัดทั้งหมด
 cheats-unset-hotkeys-ask = จะไม่มีปุ่มลัดใดของ { $name } เหลืออยู่ รวมถึงปุ่มเดิมของเทรนเนอร์ด้วย
-# cheats-collection-empty = Empty: right-click a mod to add it, or press Edit
+cheats-collection-empty = ยังว่างอยู่: คลิกขวาที่ม็อดเพื่อเพิ่ม หรือกด แก้ไข
 cheats-edit = แก้ไข
 cheats-delete = ลบ
 cheats-name-field = ชื่อ
 cheats-cancel = ยกเลิก
 cheats-name = ชื่อ
 cheats-icon = ไอคอน
-# cheats-color = Color
-# cheats-look = Color and icon
-# cheats-create = Create
-# cheats-collect-live = { $count ->
-#     [one] Add the mod that is on
-#    *[other] Add the { $count } mods that are on
-# }
-# cheats-collection-with = { $count ->
-#     [one] With { $count } mod
-#    *[other] With { $count } mods
-# }
-# cheats-edited = { $count ->
-#     [one] { $count } mod · game unchanged
-#    *[other] { $count } mods · game unchanged
-# }
-# cheats-take = Take from the game
-# cheats-take-tip = The mods that are on now, with their values
-# cheats-done = Done
-# cheats-only-shown = only shown
-# cheats-activate = Activate
-# cheats-turn-off = Turn off
-# cheats-start-first = Start the game first
-# cheats-delete-collection = Delete collection
-# cheats-delete-collection-ask = Delete { $name }? Its mods stay as they are.
-# cheats-collections = Collections
-# cheats-several = { $name } ({ $count })
-# cheats-leave = Remove from { $name }
+cheats-color = สี
+cheats-look = สีและไอคอน
+cheats-create = สร้าง
+cheats-collect-live = { $count ->
+   *[other] เพิ่ม { $count } ม็อดที่เปิดอยู่
+}
+cheats-collection-with = { $count ->
+   *[other] รวม { $count } ม็อด
+}
+cheats-edited = { $count ->
+   *[other] { $count } ม็อด · เกมยังเหมือนเดิม
+}
+cheats-take = ดึงจากเกม
+cheats-take-tip = ม็อดที่เปิดอยู่ตอนนี้ พร้อมค่าปัจจุบัน
+cheats-done = เสร็จสิ้น
+cheats-only-shown = แสดงเท่านั้น
+cheats-activate = เปิดใช้
+cheats-turn-off = ปิดใช้
+cheats-start-first = เปิดเกมก่อน
+cheats-delete-collection = ลบชุด
+cheats-delete-collection-ask = ลบ { $name } ไหม? ม็อดข้างในจะยังอยู่เหมือนเดิม
+cheats-collections = ชุด
+cheats-several = { $name } ({ $count })
+cheats-leave = เอาออกจาก { $name }
 cheats-new-collection = ชุดใหม่
-# cheats-new-collection-of = New collection…
+cheats-new-collection-of = ชุดใหม่…
 cheats-pin = ปักหมุด
 cheats-unpin = เลิกปักหมุด
 cheats-waits = เปิด { $name } ก่อน
@@ -761,7 +758,7 @@ map-keys-game = ขณะเกมอยู่หน้าสุด
 map-pin-off = เริ่มเกมเพื่อปักหมุดตรงจุดที่ยืนอยู่
 map-follow-off = เริ่มเกมเพื่อติดตาม
 map-teleport-off = เริ่มเกมเพื่อเทเลพอร์ต
-# map-teleport-no-height = The trainer has not told your height
+map-teleport-no-height = เทรนเนอร์ยังไม่ได้แจ้งระดับความสูงของคุณ
 map-this-spot = จุดนี้
 map-pin-name-new = หมุดของฉัน { $number }
 map-teleported = เทเลพอร์ตแล้ว
@@ -1326,7 +1323,6 @@ plugins-alpha-hint = ปลั๊กอินยังอยู่ในขั�
 update-title = อัปเดต
 update-state-idle = เวอร์ชัน { $version }
 update-state-current = คุณใช้เวอร์ชันล่าสุดแล้ว { $version }
-update-state-skipped = ข้ามเวอร์ชัน { $version } แล้ว: ตรวจสอบตอนนี้ เพื่อแสดงอีก
 update-state-checking = กำลังตรวจสอบอัปเดต...
 update-state-available = มีเวอร์ชัน { $version }
 update-state-available-unreached = มีเวอร์ชัน { $version } แล้ว แต่เชื่อมต่อฟีดรุ่นไม่ได้
@@ -1346,14 +1342,14 @@ update-title-available = มีอัปเดต
 update-title-new = มีอะไรใหม่ใน { $version }
 update-from-to = จาก { $current } เป็น { $latest }
 update-later = ภายหลัง
-update-skip = ข้ามเวอร์ชันนี้
 update-restart = รีสตาร์ทเลย
 update-close = ปิด
 update-busy = เทรนเนอร์กำลังรัน: อัปเดตจะติดตั้งเมื่อคุณออกจาก Impulse
 update-no-notes = ไม่มีบันทึกรุ่น
 update-chip-available = อัปเดต { $version }
 update-chip-downloading = กำลังดาวน์โหลด...
-update-chip-ready = รีสตาร์ทเพื่ออัปเดต
+update-ask-title = รีสตาร์ทเพื่ออัปเดตเป็น { $version } ไหม?
+update-ask = ไม่เช่นนั้นอัปเดตจะติดตั้งเมื่อคุณออกจาก Impulse
 update-changelog-hint = สิ่งที่เปลี่ยนในแต่ละรุ่น
 update-open = เปิด
 
@@ -1585,7 +1581,7 @@ panel-section-unsupported-found = ไม่รองรับ { $count }
 panel-cheat-pin = ปักหมุด { $name }
 panel-cheat-unpin = เลิกปักหมุด { $name }
 panel-cheat-keys = ปุ่มลัด: { $keys }
-# panel-cheat-collections = Collections: { $names }
+panel-cheat-collections = ชุด: { $names }
 panel-off = ปิด
 panel-on = เปิด
 panel-cheat-waits = เปิด { $name } ก่อน
@@ -1594,10 +1590,10 @@ panel-cheat-refused = ไม่ทำงาน
 panel-cheat-sent = ส่งแล้ว { $value }
 panel-cheat-game = เกม { $value }
 panel-actions-reset = รีเซ็ต
-# panel-collections-all = All
-# panel-collections-activate = Activate
-# panel-collections-off = Turn off
-# panel-collections-empty = No mods in it yet
+panel-collections-all = ทั้งหมด
+panel-collections-activate = เปิดใช้
+panel-collections-off = ปิดใช้
+panel-collections-empty = ยังไม่มีม็อดในชุดนี้
 panel-reset-title = ปิดม็อดทั้งหมดไหม?
 panel-reset-body = ม็อดทุกตัวจะปิดลงทันที ส่วนหมุดและชุดจะยังอยู่
 panel-cancel = ยกเลิก

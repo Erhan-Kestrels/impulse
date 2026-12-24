@@ -353,7 +353,7 @@ cheats-no-visible-match = 顯示中的分類沒有符合項目
 cheats-no-match = 沒有符合篩選條件的修改項目
 cheats-no-pinned = 沒有符合的已釘選修改項目
 cheats-no-active = 沒有符合的已開啟修改項目
-# cheats-no-saved = No saved mods match
+cheats-no-saved = 沒有符合的已儲存修改項目
 cheats-updated = 遊戲已更新
 cheats-updated-body = 此遊戲版本比修改器支援的版本更新。在修改器更新前，部分修改項目可能無法生效。
 cheats-retired = 已停更的修改器
@@ -383,8 +383,8 @@ cheats-save = 儲存
 # Optional selector: $count
 cheats-saved = 已儲存 { $saved }
 cheats-save-tip = 結束時仍保持開啟的修改項目，會在下次執行時自動恢復開啟。
-# cheats-unsaved = The trainer doesn't let Save keep this mod.
-# cheats-unsave = Remove from saved
+cheats-unsaved = 修改器不允許「儲存」保留此修改項目。
+cheats-unsave = 從已儲存項目移除
 cheats-reset = 重設
 cheats-reset-all = 全部重設
 cheats-clear-saved = 清除已儲存項目
@@ -398,42 +398,39 @@ cheats-menu-reset-filters = 顯示所有分類
 cheats-reset-hotkeys-ask = 您為 { $name } 綁定的所有按鍵都會恢復為修改器的預設按鍵。
 cheats-menu-unset-hotkeys = 解除所有快捷鍵
 cheats-unset-hotkeys-ask = { $name } 的所有按鍵都將解除綁定，包含修改器的預設按鍵。
-# cheats-collection-empty = Empty: right-click a mod to add it, or press Edit
+cheats-collection-empty = 目前為空：在修改項目上按右鍵即可加入，或按「編輯」
 cheats-edit = 編輯
 cheats-delete = 刪除
 cheats-name-field = 名稱
 cheats-cancel = 取消
 cheats-name = 名稱
 cheats-icon = 圖示
-# cheats-color = Color
-# cheats-look = Color and icon
-# cheats-create = Create
-# cheats-collect-live = { $count ->
-#     [one] Add the mod that is on
-#    *[other] Add the { $count } mods that are on
-# }
-# cheats-collection-with = { $count ->
-#     [one] With { $count } mod
-#    *[other] With { $count } mods
-# }
-# cheats-edited = { $count ->
-#     [one] { $count } mod · game unchanged
-#    *[other] { $count } mods · game unchanged
-# }
-# cheats-take = Take from the game
-# cheats-take-tip = The mods that are on now, with their values
-# cheats-done = Done
-# cheats-only-shown = only shown
-# cheats-activate = Activate
-# cheats-turn-off = Turn off
-# cheats-start-first = Start the game first
-# cheats-delete-collection = Delete collection
-# cheats-delete-collection-ask = Delete { $name }? Its mods stay as they are.
-# cheats-collections = Collections
-# cheats-several = { $name } ({ $count })
-# cheats-leave = Remove from { $name }
+cheats-color = 顏色
+cheats-look = 顏色與圖示
+cheats-create = 建立
+cheats-collect-live = { $count ->
+   *[other] 加入目前開啟的 { $count } 個修改項目
+}
+cheats-collection-with = { $count ->
+   *[other] 包含 { $count } 個修改項目
+}
+cheats-edited = { $count ->
+   *[other] { $count } 個修改項目 · 不會更動遊戲
+}
+cheats-take = 從遊戲帶入
+cheats-take-tip = 目前開啟的修改項目與數值
+cheats-done = 完成
+cheats-only-shown = 僅列出
+cheats-activate = 開啟
+cheats-turn-off = 關閉
+cheats-start-first = 請先啟動遊戲
+cheats-delete-collection = 刪除組合
+cheats-delete-collection-ask = 要刪除「{ $name }」嗎？其中的修改項目會保持原樣。
+cheats-collections = 組合
+cheats-several = { $name } ({ $count })
+cheats-leave = 從「{ $name }」移除
 cheats-new-collection = 新增組合
-# cheats-new-collection-of = New collection…
+cheats-new-collection-of = 新增組合…
 cheats-pin = 釘選
 cheats-unpin = 取消釘選
 cheats-waits = 請先開啟 { $name }
@@ -747,7 +744,7 @@ map-keys-game = 遊戲位於前景時
 map-pin-off = 啟動遊戲後即可標記目前位置
 map-follow-off = 啟動遊戲後即可追蹤玩家
 map-teleport-off = 啟動遊戲後即可傳送
-# map-teleport-no-height = The trainer has not told your height
+map-teleport-no-height = 修改器尚未回報玩家高度
 map-this-spot = 此位置
 map-pin-name-new = 我的標記 { $number }
 map-teleported = 已傳送
@@ -1312,7 +1309,6 @@ plugins-alpha-hint = 擴充套件目前仍為實驗性功能，格式可能會�
 update-title = 更新
 update-state-idle = 版本 { $version }
 update-state-current = 目前已是最新版本 { $version }
-update-state-skipped = 已略過版本 { $version }：點選「立即檢查」可再次取得
 update-state-checking = 正在檢查更新…
 update-state-available = 有新版本 { $version } 可用
 update-state-available-unreached = 有新版本 { $version } 可用，但無法連線至發佈來源
@@ -1332,14 +1328,14 @@ update-title-available = 有可用更新
 update-title-new = { $version } 更新內容
 update-from-to = 從 { $current } 更新至 { $latest }
 update-later = 稍後
-update-skip = 略過此版本
 update-restart = 立即重新啟動
 update-close = 關閉
 update-busy = 修改器正在執行中：結束 Impulse 後將會自動安裝更新
 update-no-notes = 無更新說明
 update-chip-available = 更新 { $version }
 update-chip-downloading = 下載中…
-update-chip-ready = 重新啟動以更新
+update-ask-title = 要重新啟動以更新至 { $version } 嗎？
+update-ask = 否則將在結束 Impulse 後安裝更新。
 update-changelog-hint = 檢視各版本的變更內容
 update-open = 開啟
 
@@ -1568,7 +1564,7 @@ panel-section-unsupported-found = { $count } 個不支援
 panel-cheat-pin = 釘選 { $name }
 panel-cheat-unpin = 取消釘選 { $name }
 panel-cheat-keys = 快捷鍵：{ $keys }
-# panel-cheat-collections = Collections: { $names }
+panel-cheat-collections = 組合：{ $names }
 panel-off = 關
 panel-on = 開
 panel-cheat-waits = 請先開啟 { $name }
@@ -1577,10 +1573,10 @@ panel-cheat-refused = 未套用
 panel-cheat-sent = 已送出 { $value }
 panel-cheat-game = 遊戲內 { $value }
 panel-actions-reset = 重設
-# panel-collections-all = All
-# panel-collections-activate = Activate
-# panel-collections-off = Turn off
-# panel-collections-empty = No mods in it yet
+panel-collections-all = 全部
+panel-collections-activate = 開啟
+panel-collections-off = 關閉
+panel-collections-empty = 尚無修改項目
 panel-reset-title = 要關閉所有修改項目嗎？
 panel-reset-body = 所有修改項目都會立即關閉，釘選與組合將會保留。
 panel-cancel = 取消

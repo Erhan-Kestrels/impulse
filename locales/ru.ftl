@@ -406,7 +406,7 @@ cheats-no-visible-match = В видимых категориях совпаде�
 cheats-no-match = Моды не найдены
 cheats-no-pinned = Нет подходящих закреплённых модов
 cheats-no-active = Нет подходящих активных модов
-# cheats-no-saved = No saved mods match
+cheats-no-saved = Нет подходящих сохранённых модов
 cheats-updated = Игра обновлена
 cheats-updated-body = Трейнер пока не поддерживает эту версию игры. Некоторые моды могут не работать до обновления трейнера.
 cheats-retired = Трейнер снят с поддержки
@@ -441,8 +441,8 @@ cheats-save = Сохранять
 # Optional selector: $count
 cheats-saved = Сохранено { $saved }
 cheats-save-tip = Моды, которые вы оставите включёнными, снова заработают при следующем запуске трейнера.
-# cheats-unsaved = The trainer doesn't let Save keep this mod.
-# cheats-unsave = Remove from saved
+cheats-unsaved = Трейнер не позволяет сохранять этот мод.
+cheats-unsave = Убрать из сохранённых
 cheats-reset = Сброс
 cheats-reset-all = Сбросить всё
 cheats-clear-saved = Очистить сохранённые
@@ -461,42 +461,49 @@ cheats-menu-reset-filters = Показать все категории
 cheats-reset-hotkeys-ask = Все назначенные вами клавиши для { $name } вернутся к значениям из трейнера.
 cheats-menu-unset-hotkeys = Снять все хоткеи
 cheats-unset-hotkeys-ask = У { $name } не останется ни одного хоткея, включая встроенные в трейнер.
-# cheats-collection-empty = Empty: right-click a mod to add it, or press Edit
+cheats-collection-empty = Пусто: щёлкните правой кнопкой по моду, чтобы добавить его, или нажмите «Изменить»
 cheats-edit = Изменить
 cheats-delete = Удалить
 cheats-name-field = название
 cheats-cancel = Отмена
 cheats-name = Название
 cheats-icon = Иконка
-# cheats-color = Color
-# cheats-look = Color and icon
-# cheats-create = Create
-# cheats-collect-live = { $count ->
-#     [one] Add the mod that is on
-#    *[other] Add the { $count } mods that are on
-# }
-# cheats-collection-with = { $count ->
-#     [one] With { $count } mod
-#    *[other] With { $count } mods
-# }
-# cheats-edited = { $count ->
-#     [one] { $count } mod · game unchanged
-#    *[other] { $count } mods · game unchanged
-# }
-# cheats-take = Take from the game
-# cheats-take-tip = The mods that are on now, with their values
-# cheats-done = Done
-# cheats-only-shown = only shown
-# cheats-activate = Activate
-# cheats-turn-off = Turn off
-# cheats-start-first = Start the game first
-# cheats-delete-collection = Delete collection
-# cheats-delete-collection-ask = Delete { $name }? Its mods stay as they are.
-# cheats-collections = Collections
-# cheats-several = { $name } ({ $count })
-# cheats-leave = Remove from { $name }
+cheats-color = Цвет
+cheats-look = Цвет и иконка
+cheats-create = Создать
+cheats-collect-live = { $count ->
+    [1] Добавить включённый мод
+    [one] Добавить { $count } включённый мод
+    [few] Добавить { $count } включённых мода
+    [many] Добавить { $count } включённых модов
+   *[other] Добавить { $count } включённого мода
+}
+cheats-collection-with = { $count ->
+    [one] С { $count } модом
+    [few] С { $count } модами
+    [many] С { $count } модами
+   *[other] С { $count } модами
+}
+cheats-edited = { $count ->
+    [one] { $count } мод · в игре без изменений
+    [few] { $count } мода · в игре без изменений
+    [many] { $count } модов · в игре без изменений
+   *[other] { $count } мода · в игре без изменений
+}
+cheats-take = Взять из игры
+cheats-take-tip = Включённые сейчас моды и их значения
+cheats-done = Готово
+cheats-only-shown = только в списке
+cheats-activate = Включить
+cheats-turn-off = Выключить
+cheats-start-first = Сначала запустите игру
+cheats-delete-collection = Удалить коллекцию
+cheats-delete-collection-ask = Удалить «{ $name }»? Её моды останутся как есть.
+cheats-collections = Коллекции
+cheats-several = { $name } ({ $count })
+cheats-leave = Убрать из «{ $name }»
 cheats-new-collection = Новая коллекция
-# cheats-new-collection-of = New collection…
+cheats-new-collection-of = Новая коллекция…
 cheats-pin = Закрепить
 cheats-unpin = Открепить
 cheats-waits = Сначала включите «{ $name }»
@@ -831,7 +838,7 @@ map-keys-game = Когда игра на переднем плане
 map-pin-off = Запустите игру, чтобы поставить точку на своём месте
 map-follow-off = Запустите игру, чтобы следовать за игроком
 map-teleport-off = Запустите игру для телепорта
-# map-teleport-no-height = The trainer has not told your height
+map-teleport-no-height = Трейнер ещё не передал вашу высоту
 map-this-spot = Это место
 map-pin-name-new = Моя точка { $number }
 map-teleported = Телепорт выполнен
@@ -1421,7 +1428,6 @@ plugins-alpha-hint = плагины экспериментальные: форм
 update-title = Обновления
 update-state-idle = версия { $version }
 update-state-current = у вас последняя версия, { $version }
-update-state-skipped = версия { $version } пропущена: Проверить предложит её снова
 update-state-checking = проверяем обновления...
 update-state-available = доступна версия { $version }
 update-state-available-unreached = доступна версия { $version }, но не удалось связаться со списком релизов
@@ -1441,14 +1447,14 @@ update-title-available = Доступно обновление
 update-title-new = Что нового в { $version }
 update-from-to = с { $current } на { $latest }
 update-later = Позже
-update-skip = Пропустить эту версию
 update-restart = Перезапустить
 update-close = Закрыть
-update-busy = работает трейнер: обновление установится, когда вы закроете Impulse
+update-busy = работает трейнер: обновление установится, когда вы выйдете из Impulse
 update-no-notes = описания релиза нет
 update-chip-available = Обновление { $version }
 update-chip-downloading = Скачивание...
-update-chip-ready = Перезапуск для обновления
+update-ask-title = Перезапустить и обновить до { $version }?
+update-ask = Иначе обновление установится, когда вы выйдете из Impulse.
 update-changelog-hint = что изменилось в каждой версии
 update-open = Открыть
 
@@ -1710,7 +1716,7 @@ panel-section-unsupported-found = Не поддерживается: { $count }
 panel-cheat-pin = Закрепить { $name }
 panel-cheat-unpin = Открепить { $name }
 panel-cheat-keys = Хоткеи: { $keys }
-# panel-cheat-collections = Collections: { $names }
+panel-cheat-collections = Коллекции: { $names }
 panel-off = Выкл
 panel-on = Вкл
 panel-cheat-waits = Сначала включите «{ $name }»
@@ -1719,10 +1725,10 @@ panel-cheat-refused = Не применён
 panel-cheat-sent = Задано: { $value }
 panel-cheat-game = В игре: { $value }
 panel-actions-reset = Сброс
-# panel-collections-all = All
-# panel-collections-activate = Activate
-# panel-collections-off = Turn off
-# panel-collections-empty = No mods in it yet
+panel-collections-all = Все
+panel-collections-activate = Включить
+panel-collections-off = Выключить
+panel-collections-empty = В ней пока нет модов
 panel-reset-title = Выключить все моды?
 panel-reset-body = Все моды выключатся. Закрепления и коллекции останутся.
 panel-cancel = Отмена

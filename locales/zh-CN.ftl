@@ -353,7 +353,7 @@ cheats-no-visible-match = 当前显示的分类中没有匹配项
 cheats-no-match = 没有匹配筛选的修改项
 cheats-no-pinned = 没有匹配的已固定修改项
 cheats-no-active = 没有匹配的已开启修改项
-# cheats-no-saved = No saved mods match
+cheats-no-saved = 没有匹配的已保存修改项
 cheats-updated = 游戏已更新
 cheats-updated-body = 这个版本比修改器支持的更新。在修改器更新之前，修改项可能无法生效。
 cheats-retired = 已停更修改器
@@ -383,8 +383,8 @@ cheats-save = 保存
 # Optional selector: $count
 cheats-saved = 已保存 { $saved }
 cheats-save-tip = 一次运行结束后仍开启的修改项，下次运行时会自动恢复。
-# cheats-unsaved = The trainer doesn't let Save keep this mod.
-# cheats-unsave = Remove from saved
+cheats-unsaved = 修改器不支持通过 保存 保留此修改项。
+cheats-unsave = 从已保存中移除
 cheats-reset = 重置
 cheats-reset-all = 全部重置
 cheats-clear-saved = 清除已保存
@@ -398,42 +398,39 @@ cheats-menu-reset-filters = 显示全部分类
 cheats-reset-hotkeys-ask = 你为 { $name } 绑定的所有按键都将恢复为修改器默认设置。
 cheats-menu-unset-hotkeys = 解除所有快捷键绑定
 cheats-unset-hotkeys-ask = { $name } 的所有快捷键（包括修改器自带的）都将解除绑定。
-# cheats-collection-empty = Empty: right-click a mod to add it, or press Edit
+cheats-collection-empty = 暂无修改项：右键修改项即可添加，或点击 编辑
 cheats-edit = 编辑
 cheats-delete = 删除
 cheats-name-field = 名称
 cheats-cancel = 取消
 cheats-name = 名称
 cheats-icon = 图标
-# cheats-color = Color
-# cheats-look = Color and icon
-# cheats-create = Create
-# cheats-collect-live = { $count ->
-#     [one] Add the mod that is on
-#    *[other] Add the { $count } mods that are on
-# }
-# cheats-collection-with = { $count ->
-#     [one] With { $count } mod
-#    *[other] With { $count } mods
-# }
-# cheats-edited = { $count ->
-#     [one] { $count } mod · game unchanged
-#    *[other] { $count } mods · game unchanged
-# }
-# cheats-take = Take from the game
-# cheats-take-tip = The mods that are on now, with their values
-# cheats-done = Done
-# cheats-only-shown = only shown
-# cheats-activate = Activate
-# cheats-turn-off = Turn off
-# cheats-start-first = Start the game first
-# cheats-delete-collection = Delete collection
-# cheats-delete-collection-ask = Delete { $name }? Its mods stay as they are.
-# cheats-collections = Collections
-# cheats-several = { $name } ({ $count })
-# cheats-leave = Remove from { $name }
+cheats-color = 颜色
+cheats-look = 颜色与图标
+cheats-create = 创建
+cheats-collect-live = { $count ->
+   *[other] 添加当前已开启的 { $count } 个修改项
+}
+cheats-collection-with = { $count ->
+   *[other] 包含 { $count } 个修改项
+}
+cheats-edited = { $count ->
+   *[other] { $count } 个修改项 · 游戏未改动
+}
+cheats-take = 从游戏获取
+cheats-take-tip = 当前已开启的修改项及其数值
+cheats-done = 完成
+cheats-only-shown = 仅显示
+cheats-activate = 启用
+cheats-turn-off = 停用
+cheats-start-first = 请先启动游戏
+cheats-delete-collection = 删除组合
+cheats-delete-collection-ask = 要删除 { $name } 吗？其中的修改项会保持不变。
+cheats-collections = 组合
+cheats-several = { $name } ({ $count })
+cheats-leave = 从 { $name } 移除
 cheats-new-collection = 新建组合
-# cheats-new-collection-of = New collection…
+cheats-new-collection-of = 新建组合…
 cheats-pin = 固定
 cheats-unpin = 取消固定
 cheats-waits = 请先开启 { $name }
@@ -747,7 +744,7 @@ map-keys-game = 游戏在前台时
 map-pin-off = 启动游戏后才能标记当前位置
 map-follow-off = 启动游戏后才能跟随
 map-teleport-off = 启动游戏后才能传送
-# map-teleport-no-height = The trainer has not told your height
+map-teleport-no-height = 修改器尚未提供当前高度
 map-this-spot = 此处
 map-pin-name-new = 我的标记 { $number }
 map-teleported = 已传送
@@ -1312,7 +1309,6 @@ plugins-alpha-hint = 插件功能仍在试验阶段。格式可能变化，插�
 update-title = 更新
 update-state-idle = 版本 { $version }
 update-state-current = 已是最新版本 { $version }
-update-state-skipped = 已跳过版本 { $version }：点 立即检查 可再次获取
 update-state-checking = 正在检查更新…
 update-state-available = 有新版本 { $version }
 update-state-available-unreached = 有新版本 { $version }，但无法访问发布源
@@ -1332,14 +1328,14 @@ update-title-available = 有可用更新
 update-title-new = { $version } 的新内容
 update-from-to = 从 { $current } 到 { $latest }
 update-later = 稍后
-update-skip = 跳过此版本
 update-restart = 立即重启
 update-close = 关闭
 update-busy = 修改器正在运行：退出 Impulse 时会安装更新
 update-no-notes = 没有更新说明
 update-chip-available = 更新 { $version }
 update-chip-downloading = 正在下载…
-update-chip-ready = 重启以更新
+update-ask-title = 重启并更新到 { $version }？
+update-ask = 否则会在退出 Impulse 时安装更新。
 update-changelog-hint = 每个版本都有哪些变化
 update-open = 打开
 
@@ -1568,7 +1564,7 @@ panel-section-unsupported-found = { $count } 项暂不支持
 panel-cheat-pin = 固定 { $name }
 panel-cheat-unpin = 取消固定 { $name }
 panel-cheat-keys = 快捷键：{ $keys }
-# panel-cheat-collections = Collections: { $names }
+panel-cheat-collections = 组合：{ $names }
 panel-off = 关
 panel-on = 开
 panel-cheat-waits = 请先开启 { $name }
@@ -1577,10 +1573,10 @@ panel-cheat-refused = 未生效
 panel-cheat-sent = 已发送 { $value }
 panel-cheat-game = 游戏内 { $value }
 panel-actions-reset = 重置
-# panel-collections-all = All
-# panel-collections-activate = Activate
-# panel-collections-off = Turn off
-# panel-collections-empty = No mods in it yet
+panel-collections-all = 全部
+panel-collections-activate = 启用
+panel-collections-off = 停用
+panel-collections-empty = 暂无修改项
 panel-reset-title = 要关闭所有修改项吗？
 panel-reset-body = 所有修改项将立即关闭，固定和组合会保留。
 panel-cancel = 取消
