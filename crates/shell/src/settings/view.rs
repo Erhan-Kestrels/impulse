@@ -1,7 +1,7 @@
 //! Settings: a rail beside the active page, a search over the rail. Other slices supply their own pages.
 
 use gpui_kit::{
-    AnyElement, App, Axis, Context, Div, Entity, EventEmitter, IntoElement, Render, ScrollHandle, SharedString, Window,
+    AnyElement, App, Axis, Context, Div, Entity, EventEmitter, IntoElement, Render, ScrollHandle, SharedString, StyleRefinement, Window,
     component::{h_flex, input::InputState, scroll::ScrollableElement, v_flex},
     div,
     prelude::*,
@@ -237,8 +237,10 @@ impl SettingsView {
         // What the last look left open or refused is cleared as the next opens: the card drew it through its exit.
         (self.refused, self.renaming) = (None, None);
         let view = cx.entity();
+        // Cached: the host builds the card anew in every frame.
         let card = move |handle: &DialogHandle, _: &mut Window, cx: &mut App| {
-            headed(t(cx, key::SETTINGS), SIZE.0, Some(handle), view.clone(), cx).h(px(SIZE.1)).max_h_full()
+            let body = view.clone().cached(StyleRefinement::default().flex_1().min_h_0());
+            headed(t(cx, key::SETTINGS), SIZE.0, Some(handle), body, cx).h(px(SIZE.1)).max_h_full()
         };
         let closed = cx.weak_entity();
         let settings = dialog(t(cx, key::SETTINGS), card).on_close(move |window, cx| {
@@ -421,7 +423,7 @@ impl Render for SettingsView {
             .track_scroll(&self.tabs.scroll)
             .child(block().child(body))
             .when(self.tab == Tab::Sources, |page| page.child(block().child(self.tabs.tables.clone())));
-        div().flex().flex_1().min_h_0().child(self.rail(cx)).child(
+        div().flex().size_full().child(self.rail(cx)).child(
             div()
                 .relative()
                 .flex_1()

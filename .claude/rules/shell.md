@@ -31,7 +31,7 @@ The GPUI UI: one entity per slice owns its state and emits events, views draw it
 - A new known failure: a `model::Trouble`, reported where it is seen, worded there; its dialog opens over anything.
 
 ## Traps
-- `Page` and its `Pane` are drawn cached: an entity they read must be observed; a changed global reaches them only through `cx.refresh_windows()`.
+- `Page`, its `Pane` and `SettingsView` are drawn cached: an entity they read must be observed; a changed global reaches them only through `cx.refresh_windows()`.
 - A row of the cheat list stays as drawn (`Row::memo`): what it shows notifies `CheatList` or an entity the row reads, or is part of `drawn` (`cheats/shown.rs`).
 - A view's notify redraws every view above it; a child not drawn `cached` is made again with its parent; a cached view's box is the style given to `cached` alone.
 - For a list with its own viewport, use `uniform_list` for equal heights or `v_virtual_list` for known mixed heights. A range callback may run just for measurement. Never assume a fixed height for wrapping text or editors.
