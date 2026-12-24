@@ -7,7 +7,7 @@ The newest entry must match the version in `Cargo.toml`. A `-pre` build reads th
 
 ### Features
 
-- Mass Effect Legendary Edition and other collections in one install list each game's .exe in ⋯. Each remembers its own trainer and Cheat Engine table.
+- Mass Effect Legendary Edition and other collections in one install list each game's .exe in ⋯. Each remembers its own trainer and Cheat Engine table. (#125)
 - With Save on, a mark shows which mods the trainer doesn't let Save keep.
 - With the game closed, the Saved tab shows what comes back at the next start and lets you take mods out.
 - A click on a collection now shows its mods instead of turning them on. Activate turns it on and turns off the one before it; with Save on it comes back at the next start.
