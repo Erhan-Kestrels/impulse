@@ -22,6 +22,11 @@ pub(crate) fn game(id: &str, exe: Option<&str>, store_ids: &[&str]) -> Game {
     }
 }
 
+pub(crate) fn junction(link: &Path, folder: &Path) {
+    let made = std::process::Command::new("cmd").args(["/c", "mklink", "/J"]).arg(link).arg(folder).output().unwrap();
+    assert!(made.status.success(), "{made:?}");
+}
+
 #[test]
 fn the_index_and_install_match_ignore_only_ascii_case_in_full_store_ids() {
     let games = [game("1", Some("game.exe"), &["epic:ns:Äpp"])];
@@ -127,8 +132,7 @@ fn a_location_behind_a_junction_also_counts_as_its_final_path() {
     let base = std::env::temp_dir().join(format!("impulse-junction-{}", std::process::id()));
     let (real, link) = (base.join("real"), base.join("link"));
     fs::create_dir_all(&real).unwrap();
-    let made = std::process::Command::new("cmd").args(["/c", "mklink", "/J"]).arg(&link).arg(&real).output().unwrap();
-    assert!(made.status.success(), "{made:?}");
+    junction(&link, &real);
 
     let install = with_final_path(found("steam:1", link.clone()).unwrap());
     let final_real = final_path(&real).unwrap();

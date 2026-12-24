@@ -19,7 +19,7 @@ The installed games, from each launcher's own records, and the start of a game.
 - A store id is shared by a game's editions and by a collection's games: a record the launcher's name does not name gives way only to one with the same files (`same_install`); a collection's games all stay, one install's matches.
 - Another version file in a title's record is another game only within one store and when the source names them apart (`apart`): most such records are one game's files in different stores, or its builds.
 - Registry views: launchers write under `WOW6432Node` (`View::Wow32`); packaged apps are in the 64-bit view.
-- Under Proton the prefix holds a stub Steam whose library paths are Linux ones, read as Wine's `Z:` drive (`steam::from_unix`); `STEAM_COMPAT_LIBRARY_PATHS` adds the libraries Steam launched the game with.
+- Under Proton the prefix holds a stub Steam, which lists the libraries as Wine names them: the running game's as `S:`, a folder of `Z:`, with no app metadata of its own (`steam::once`). Linux paths are read as `Z:` (`steam::from_unix`); `STEAM_COMPAT_LIBRARY_PATHS` adds the libraries Steam launched the game with, each path its `steamapps`.
 - An EA version file under `__Installer` is the installer's own: it names no game.
 - A GDK stub run directly exits: a picked executable under a package the user has starts through the package.
 - A start returns once the shell has it, not when the game runs: the wait after it is needed. `ShellExecuteW` succeeds above 32.

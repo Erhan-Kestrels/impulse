@@ -31,6 +31,7 @@ The newest entry must match the version in `Cargo.toml`. A `-pre` build reads th
 - The hotkeys window of a mod no longer goes empty as it closes, and its arrow points at the button.
 - Remote panel and the update notes scroll as smoothly as the rest.
 - The list of mods no longer jumps by a pixel when you click a mod.
+- Under Proton, Steam games no longer show twice, and Proton and Steam's runtimes stay out of the library. (#119)
 
 ### Performance
 

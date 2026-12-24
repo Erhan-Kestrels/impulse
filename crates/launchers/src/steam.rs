@@ -3,7 +3,7 @@ mod art;
 mod vdf;
 
 use std::{
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     env, fs,
     path::{Path, PathBuf},
 };
@@ -59,12 +59,33 @@ fn scan(roots: &[PathBuf], locations: &[(String, PathBuf)], launched: &str) -> V
     }
     let hints = locations.iter().filter_map(|(key, path)| library_hint(key, path));
     let extra = compat_libraries(launched).chain(hints).filter(library).flat_map(|path| manifests(&path));
-    let Some(first) = groups.first_mut() else { return extra.collect() };
+    let Some(first) = groups.first_mut() else { return once(extra) };
     first.extend(extra);
     for (root, installs) in roots.iter().zip(&mut groups) {
         describe(root, installs);
     }
-    groups.into_iter().flatten().collect()
+    once(groups.into_iter().flatten())
+}
+
+/// One library may be listed by two paths: Proton mounts the running game's as `S:`, next to `Z:`. The first stays, the
+/// other's folder counts as its own.
+fn once(found: impl Iterator<Item = Install>) -> Vec<Install> {
+    let mut first = HashMap::new();
+    let mut installs = Vec::<Install>::new();
+    for install in found {
+        let had = install.origin.store_id().map(|id| *first.entry(id.clone()).or_insert(installs.len()));
+        match had.and_then(|at| installs.get_mut(at)).filter(|had| same_folder(&had.location, &install.location)) {
+            Some(had) => had.alternates.push(install.location),
+            None => installs.push(install),
+        }
+    }
+    installs
+}
+
+/// Whether both paths lead to one folder, through a link or a Wine drive: its own times tell.
+fn same_folder(a: &Path, b: &Path) -> bool {
+    let times = |dir| fs::metadata(dir).and_then(|dir| Ok((dir.created()?, dir.modified()?))).ok();
+    times(a).is_some_and(|a| times(b) == Some(a))
 }
 
 // A stale uninstall entry is only a hint: the library must still have its own manifests.
@@ -208,9 +229,10 @@ fn listed(root: &Path) -> Vec<PathBuf> {
     paths
 }
 
-/// `STEAM_COMPAT_LIBRARY_PATHS`: the libraries of the game Steam launched, set even when its files do not list them.
+/// `STEAM_COMPAT_LIBRARY_PATHS`: the `steamapps` of the libraries of the game Steam launched, set even when its files do
+/// not list them.
 fn compat_libraries(list: &str) -> impl Iterator<Item = PathBuf> {
-    list.split(':').filter(|path| !path.is_empty()).map(from_unix)
+    list.split(':').filter(|path| !path.is_empty()).map(|path| from_unix(path.strip_suffix("/steamapps").unwrap_or(path)))
 }
 
 fn manifests(lib: &Path) -> Vec<Install> {
@@ -274,7 +296,7 @@ mod tests {
 
     #[test]
     fn the_libraries_steam_launched_with_are_read_as_z_drive_paths() {
-        let libs: Vec<_> = compat_libraries("/run/media/me/Games::/home/me/.local/share/Steam").collect();
+        let libs: Vec<_> = compat_libraries("/run/media/me/Games/steamapps::/home/me/.local/share/Steam").collect();
         assert_eq!(libs, [PathBuf::from(r"Z:\run\media\me\Games"), PathBuf::from(r"Z:\home\me\.local\share\Steam")]);
         assert_eq!(compat_libraries("").count(), 0);
     }
@@ -337,6 +359,23 @@ mod tests {
         );
         assert_eq!(scan(&[], &hints, "").len(), 2);
         fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_library_listed_by_two_paths_is_read_once_and_a_copy_of_an_app_stays() {
+        let base = env::temp_dir().join(format!("impulse-steam-drives-{}", std::process::id()));
+        let (steam, drive, stub, copy) = (base.join("steam"), base.join("drive"), base.join("stub"), base.join("copy"));
+        let game = write_manifest(&steam, 1, 4);
+        let copied = write_manifest(&copy, 1, 4);
+        crate::tests::junction(&drive, &steam);
+        fs::create_dir_all(stub.join("steamapps")).unwrap();
+        let [drive_path, copy_path] = [&drive, &copy].map(|path| path.display().to_string().replace('\\', r"\\"));
+        let list = format!(r#""LibraryFolders" {{ "0" {{ "path" "{drive_path}" }} "1" {{ "path" "{copy_path}" }} }}"#);
+        fs::write(stub.join(r"steamapps\libraryfolders.vdf"), list).unwrap();
+        let installs = scan(&[steam, stub], &[], "");
+        let folders: Vec<_> = installs.iter().map(|install| (&install.location, install.alternates.as_slice())).collect();
+        assert_eq!(folders, [(&game, &[drive.join(r"steamapps\common\Game1")][..]), (&copied, &[])]);
+        fs::remove_dir_all(&base).unwrap();
     }
 
     #[test]
