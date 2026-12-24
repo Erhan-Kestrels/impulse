@@ -30,6 +30,7 @@ The newest entry must match the version in `Cargo.toml`. A `-pre` build reads th
 - The phone keeps your search and folded groups when you pin a mod or start the game.
 - The hotkeys window of a mod no longer goes empty as it closes, and its arrow points at the button.
 - Remote panel and the update notes scroll as smoothly as the rest.
+- The list of mods no longer jumps by a pixel when you click a mod.
 
 ### Performance
 
