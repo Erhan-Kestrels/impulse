@@ -14,6 +14,7 @@ The newest entry must match the version in `Cargo.toml`. A `-pre` build reads th
 - Edit a collection's mods, values, name, color and icon, also with the game closed.
 - Right-click a mod to pin it or change its collections. Ctrl and Shift pick several mods at once.
 - On the phone, collections work the same: a tap shows a collection's mods, Activate turns it on. You make and delete them on the PC.
+- Settings > Overlay has Off: no overlay in any game, except those you turn it on for in ⋯.
 - Menus, windows and the map flow out of what you press, and back into it.
 - The mark on tabs, switches and options glides to your pick.
 - Settings pages, trainers and tables, and games slide into one another.

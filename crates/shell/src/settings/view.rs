@@ -35,7 +35,7 @@ use crate::{
         text::t,
     },
 };
-use client::looks::Refused;
+use client::{looks::Refused, profile::OverlayMode};
 
 /// Links from outside Settings and from its search.
 #[derive(Clone, Copy)]
@@ -370,7 +370,7 @@ impl SettingsView {
         let language = self.language_row(cx);
         let prefs = self.settings.read(cx).prefs();
         let (close_to_tray, hidden, ask_unconfirmed) = (!prefs.quit_on_close, prefs.hide_from_capture, !prefs.skip_unconfirmed_warning);
-        let in_game = prefs.overlay_in_game() || client::wine();
+        let in_game = prefs.overlay().here() == OverlayMode::InGame;
         let toggle = |id: &'static str, entry: Setting, on: bool, set: fn(&mut Prefs, bool)| {
             setting(&entry, cx).child(
                 switch(id, t(cx, entry.title), on, cx)

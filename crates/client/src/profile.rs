@@ -50,6 +50,44 @@ pub enum OverlayMode {
     Off,
 }
 
+impl OverlayMode {
+    /// As this system can show it: under Wine never over the game, where no window works.
+    pub fn here(self) -> Self {
+        if self == Self::Over && crate::wine() { Self::InGame } else { self }
+    }
+}
+
+/// A chosen `OverlayMode` as the files keep it, the app's or a game's own.
+#[derive(Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct OverlayChoice {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    overlay_in_game: Option<bool>,
+    /// Apart, as it came later: a build before it reads OFF as nothing chosen.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    overlay_off: bool,
+}
+
+impl OverlayChoice {
+    pub fn get(&self) -> Option<OverlayMode> {
+        match (self.overlay_off, self.overlay_in_game) {
+            (true, _) => Some(OverlayMode::Off),
+            (false, in_game) => in_game.map(|in_game| if in_game { OverlayMode::InGame } else { OverlayMode::Over }),
+        }
+    }
+}
+
+impl From<Option<OverlayMode>> for OverlayChoice {
+    fn from(mode: Option<OverlayMode>) -> Self {
+        let overlay_in_game = match mode {
+            Some(OverlayMode::InGame) => Some(true),
+            Some(OverlayMode::Over) => Some(false),
+            Some(OverlayMode::Off) | None => None,
+        };
+        Self { overlay_in_game, overlay_off: mode == Some(OverlayMode::Off) }
+    }
+}
+
 #[derive(Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct GameProfile {
@@ -64,12 +102,8 @@ pub struct GameProfile {
     pub last: u64,
     /// When the last run went live, in seconds since the Unix epoch; 0 never.
     pub played_at: u64,
-    /// The overlay drawn inside this game (IN-GAME) or not (OVER THE GAME); `None`: the app's choice. `overlay`.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    overlay_in_game: Option<bool>,
-    /// No overlay for this game (OFF), whatever the mode.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    overlay_off: bool,
+    #[serde(flatten)]
+    overlay: OverlayChoice,
     /// The game's own hotkeys switch; `None`: the app's.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub hotkeys: Option<bool>,
@@ -90,10 +124,7 @@ pub struct GameProfile {
 impl GameProfile {
     /// The game's own overlay mode; `None`: the app's.
     pub fn overlay(&self) -> Option<OverlayMode> {
-        match (self.overlay_off, self.overlay_in_game) {
-            (true, _) => Some(OverlayMode::Off),
-            (false, in_game) => in_game.map(|in_game| if in_game { OverlayMode::InGame } else { OverlayMode::Over }),
-        }
+        self.overlay.get()
     }
 
     /// Counts a play at `now` (Unix seconds).
@@ -147,12 +178,7 @@ impl GameProfile {
     }
 
     pub fn set_overlay(&mut self, mode: Option<OverlayMode>) {
-        self.overlay_off = mode == Some(OverlayMode::Off);
-        self.overlay_in_game = match mode {
-            Some(OverlayMode::InGame) => Some(true),
-            Some(OverlayMode::Over) => Some(false),
-            Some(OverlayMode::Off) | None => None,
-        };
+        self.overlay = mode.into();
     }
 }
 

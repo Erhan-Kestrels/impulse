@@ -1,7 +1,7 @@
 //! The open game's hero: its art and title (`banner`), and the bar of the run's button and the game's actions, which
 //! stays over the pane while the page scrolls (`pinned`).
 
-use std::sync::Arc;
+use std::{iter, sync::Arc};
 
 use client::library::sources::Entry;
 use client::{
@@ -22,7 +22,7 @@ use super::{list::toggle_hidden, owners::Owners};
 use crate::{
     hotkeys::Hotkeys,
     library::{GamePicker, Library, LibraryEvent, pick_source, source_options, version_rows},
-    overlay::{InGame, Layer, overlay_hotkey},
+    overlay::{InGame, Layer, modes, overlay_hotkey},
     run::{Ask, RunEvent, Runs, run_button},
     settings::Settings,
     trainer::{Trainers, title},
@@ -259,11 +259,12 @@ impl Hero {
 
     fn overlay(&self, item: Item, game: &Game, own: Option<OverlayMode>, view: &WeakEntity<Self>, cx: &App) -> Item {
         let mode = InGame::preferred(own, self.settings.read(cx));
-        let caption = overlay_modes().find(|(_, choice)| *choice == Some(mode)).map(|(caption, _)| summary(caption, own.is_none(), cx));
+        let caption = modes().find(|(_, choice)| *choice == mode).map(|(caption, _)| summary(caption, own.is_none(), cx));
         let choose = |row: Item, mode| {
             picks(row, game, view, move |hero, id, _, cx| hero.trainers.update(cx, |trainers, cx| trainers.set_overlay(id, mode, cx)))
         };
-        choices(item, overlay_modes(), own, choose, cx).when_some(caption, Item::meta)
+        let rows = iter::once((key::PAGE_AS_SETTINGS, None)).chain(modes().map(|(caption, mode)| (caption, Some(mode))));
+        choices(item, rows, own, choose, cx).when_some(caption, Item::meta)
     }
 
     fn keys(&self, item: Item, game: &Game, own: Option<bool>, view: &WeakEntity<Self>, cx: &App) -> Item {
@@ -301,22 +302,8 @@ const MENU: f32 = 300.;
 /// The bar's room above and below its controls, in units: the pinned strip's height counts it.
 const BAR_PAD: f32 = 4.;
 
-/// The game's own overlay mode: the OVERLAY tab's, IN-GAME, OVER THE GAME, OFF.
-const OVERLAY_MODES: [(Key, Option<OverlayMode>); 4] = [
-    (key::PAGE_AS_SETTINGS, None),
-    (key::OVERLAY_MODE_IN_GAME, Some(OverlayMode::InGame)),
-    (key::OVERLAY_MODE_OVER, Some(OverlayMode::Over)),
-    (key::OFF, Some(OverlayMode::Off)),
-];
-
 /// The game's own hotkeys switch: the app's, on, off.
 const HOTKEYS: [(Key, Option<bool>); 3] = [(key::PAGE_AS_SETTINGS, None), (key::ON, Some(true)), (key::OFF, Some(false))];
-
-/// The modes the menu lists: never OVER THE GAME under Wine, where it does not work.
-fn overlay_modes() -> impl Iterator<Item = (Key, Option<OverlayMode>)> {
-    let wine = client::wine();
-    OVERLAY_MODES.into_iter().filter(move |(_, mode)| !(wine && *mode == Some(OverlayMode::Over)))
-}
 
 impl Render for Hero {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {

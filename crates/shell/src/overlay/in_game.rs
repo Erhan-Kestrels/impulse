@@ -13,12 +13,14 @@ use blocking::unblock;
 use client::{Registry, profile::OverlayMode};
 use futures::StreamExt;
 use gpui_kit::{App, AsyncApp, Context, CursorStyle, Entity, EventEmitter, MirrorFrame, Task, WeakEntity};
+use i18n::Key;
 use model::{Canvas, CanvasEvent, Cursor, Failure, FailureKind, Layers, Process, Rect, Texture};
 
 use crate::{
     run::{GameEvent, Runs},
     settings::Settings,
     trainer::{TrainerEvent, Trainers},
+    ui::key,
 };
 
 /// The HUD's layer, the whole game's frame with the input, then Glance's panes'.
@@ -46,6 +48,14 @@ pub(super) enum InGameEvent {
     /// The live game's overlay was turned off or on (`off`).
     Off,
 }
+
+/// The modes to choose from here.
+pub fn modes() -> impl Iterator<Item = (Key, OverlayMode)> {
+    MODES.into_iter().filter(|(_, mode)| mode.here() == *mode)
+}
+
+const MODES: [(Key, OverlayMode); 3] =
+    [(key::OVERLAY_MODE_IN_GAME, OverlayMode::InGame), (key::OVERLAY_MODE_OVER, OverlayMode::Over), (key::OFF, OverlayMode::Off)];
 
 pub struct InGame {
     registry: Arc<Registry>,
@@ -162,7 +172,7 @@ impl InGame {
         in_game
     }
 
-    /// The live game's overlay: its own mode, else the app's; under Wine never over the game, where no window works.
+    /// The live game's overlay: its own mode, else the app's.
     fn mode(&self, cx: &App) -> OverlayMode {
         let own = self.runs.read(cx).live_game().and_then(|game| self.trainers.read(cx).game_profile(game).overlay());
         Self::preferred(own, self.settings.read(cx))
@@ -170,11 +180,7 @@ impl InGame {
 
     /// The mode selected for a game, before any runtime fallback.
     pub fn preferred(own: Option<OverlayMode>, settings: &Settings) -> OverlayMode {
-        let app = if settings.prefs().overlay_in_game() { OverlayMode::InGame } else { OverlayMode::Over };
-        match own.unwrap_or(app) {
-            OverlayMode::Over if client::wine() => OverlayMode::InGame,
-            mode => mode,
-        }
+        own.unwrap_or(settings.prefs().overlay()).here()
     }
 
     /// The live game's overlay is OFF: no canvas, no keys, no HUD.

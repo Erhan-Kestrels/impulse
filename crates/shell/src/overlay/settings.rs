@@ -1,9 +1,12 @@
 //! The Settings `OVERLAY` tab: the mode, the overlay's and the minimap's hotkeys, the exclusive question.
 
-use client::bindings::Global;
+use std::iter;
+
+use client::{bindings::Global, profile::OverlayMode};
 use gpui_kit::{Context, Entity, IntoElement, Render, Window, div, prelude::*};
 use tweak_ui::widgets::{Size, segmented, switch};
 
+use super::modes;
 use crate::{
     hotkeys::{GlobalCap, Hotkeys, setting as global_setting},
     settings::{Setting, Settings, row, setting},
@@ -24,6 +27,8 @@ const ROWS: [Global; 9] = [
     Global::TrackNext,
 ];
 
+const MODE: Setting = Setting::new(key::OVERLAY_MODE, key::OVERLAY_MODE_HINT);
+
 pub struct OverlaySettings {
     settings: Entity<Settings>,
     caps: [Entity<GlobalCap>; ROWS.len()],
@@ -36,9 +41,9 @@ impl OverlaySettings {
         Self { settings, caps }
     }
 
-    /// Its settings for the search, in the order drawn; the mode and the exclusive question are not on Wine.
+    /// Its settings for the search, in the order drawn; the exclusive question is not on Wine.
     pub fn listed() -> Vec<Setting> {
-        ROWS.map(global_setting).into()
+        iter::once(MODE).chain(ROWS.map(global_setting)).collect()
     }
 }
 
@@ -46,30 +51,22 @@ impl Render for OverlaySettings {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let prefs = self.settings.read(cx).prefs();
         // On until DON'T SHOW AGAIN was pressed in the question itself.
-        let (asked, in_game) = (!prefs.skip_exclusive_warning, prefs.overlay_in_game());
+        let (asked, current) = (!prefs.skip_exclusive_warning, prefs.overlay().here());
         let keys = ROWS.into_iter().zip(&self.caps).map(|(global, cap)| setting(&global_setting(global), cx).child(cap.clone()));
-        // Under Wine the overlay is in-game only: no window over the game, so no mode to pick and no fullscreen to warn of.
-        let wine = client::wine();
+        let (captions, choices): (Vec<_>, Vec<OverlayMode>) = modes().map(|(caption, mode)| (t(cx, caption), mode)).unzip();
+        let at = choices.iter().position(|mode| *mode == current).unwrap_or_default();
+        let settings = self.settings.clone();
+        let mode = segmented("overlay-mode", t(cx, key::OVERLAY_MODE), captions, at, move |at, _, cx| {
+            settings.update(cx, |settings, cx| settings.edit(|prefs| prefs.set_overlay(choices[at]), cx));
+        });
         div()
             .flex()
             .flex_col()
             .flex_1()
-            .when(!wine, |tab| {
-                let settings = self.settings.clone();
-                let mode = segmented(
-                    "overlay-mode",
-                    t(cx, key::OVERLAY_MODE),
-                    [t(cx, key::OVERLAY_MODE_OVER), t(cx, key::OVERLAY_MODE_IN_GAME)],
-                    usize::from(in_game),
-                    move |at, _, cx| {
-                        settings.update(cx, |settings, cx| settings.edit(|prefs| prefs.set_overlay_in_game(at == 1), cx));
-                    },
-                )
-                .size(Size::Md);
-                tab.child(row(t(cx, key::OVERLAY_MODE), t(cx, key::OVERLAY_MODE_HINT), cx).child(mode))
-            })
+            .child(setting(&MODE, cx).child(mode.size(Size::Md)))
             .children(keys)
-            .when(!wine, |tab| {
+            // Under Wine no window goes over the game: no fullscreen to warn of.
+            .when(!client::wine(), |tab| {
                 tab.child(row(t(cx, key::OVERLAY_EXCLUSIVE_TITLE), t(cx, key::OVERLAY_EXCLUSIVE_ASK_HINT), cx).border_b_0().child(
                     switch("exclusive-ask", t(cx, key::OVERLAY_EXCLUSIVE_TITLE), asked, cx).on_press(cx.listener(move |view, _, _, cx| {
                         view.settings.update(cx, |settings, cx| settings.edit(|prefs| prefs.skip_exclusive_warning = asked, cx));

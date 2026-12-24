@@ -31,6 +31,7 @@ use client::{
     Registry,
     library::GameId,
     map::nearby,
+    profile::{OverlayChoice, OverlayMode},
     storage::{Paths, Stored},
 };
 use folders::Shown;
@@ -145,10 +146,8 @@ pub struct Prefs {
     pub skip_exclusive_warning: bool,
     /// LAUNCH no longer asks about a build newer than the trainer's.
     pub skip_unconfirmed_warning: bool,
-    /// IN-GAME: the HUD draws inside the game's frame where its source can, else over the game. `None` until chosen:
-    /// IN-GAME, a new install's default; a mode saved before stays.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    overlay_in_game: Option<bool>,
+    #[serde(flatten)]
+    overlay: OverlayChoice,
     /// What the HUD's Nearby toast shows and when it goes.
     pub nearby: nearby::Settings,
     /// Which notes the overlay shows over the game, and how long.
@@ -178,12 +177,13 @@ impl Prefs {
         self.smooth_scroll.unwrap_or(35).min(MAX_GLIDE)
     }
 
-    pub fn overlay_in_game(&self) -> bool {
-        self.overlay_in_game.unwrap_or(true)
+    /// The overlay of a game with no mode of its own: IN-GAME until chosen.
+    pub fn overlay(&self) -> OverlayMode {
+        self.overlay.get().unwrap_or(OverlayMode::InGame)
     }
 
-    pub fn set_overlay_in_game(&mut self, on: bool) {
-        self.overlay_in_game = Some(on);
+    pub fn set_overlay(&mut self, mode: OverlayMode) {
+        self.overlay = Some(mode).into();
     }
 
     /// The language the user picked, if it ships.

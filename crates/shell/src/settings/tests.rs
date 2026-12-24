@@ -57,12 +57,15 @@ fn the_error_cue_is_on_unless_a_saved_choice_has_every_cue_off() {
 
 #[test]
 fn a_new_install_draws_the_overlay_in_the_game_and_a_saved_mode_stays() {
-    assert!(Prefs::default().overlay_in_game());
-    assert!(!serde_json::to_string(&Prefs::default()).unwrap().contains("overlay_in_game"));
-    let mut over: Prefs = serde_json::from_str(r#"{"overlay_in_game":false}"#).unwrap();
-    assert!(!over.overlay_in_game());
-    over.set_overlay_in_game(true);
-    assert!(serde_json::to_string(&over).unwrap().contains(r#""overlay_in_game":true"#));
+    assert_eq!(Prefs::default().overlay(), OverlayMode::InGame);
+    assert!(!serde_json::to_string(&Prefs::default()).unwrap().contains("overlay"));
+    let mut kept: Prefs = serde_json::from_str(r#"{"overlay_in_game":false}"#).unwrap();
+    assert_eq!(kept.overlay(), OverlayMode::Over);
+    for mode in [OverlayMode::InGame, OverlayMode::Over, OverlayMode::Off] {
+        kept.set_overlay(mode);
+        kept = serde_json::from_str(&serde_json::to_string(&kept).unwrap()).unwrap();
+        assert_eq!(kept.overlay(), mode);
+    }
 }
 
 #[test]
