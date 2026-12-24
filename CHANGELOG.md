@@ -3,22 +3,31 @@
 This file is the source of truth for release notes: the release workflow publishes the newest section and the app shows it.
 The newest entry must match the version in `Cargo.toml`. A `-pre` build reads the section of its version. What is not released yet waits in `Unreleased` on top.
 
-## [Unreleased]
+## [0.15.0] - 2026-12-24
 
-### Features
+### Collections
 
-- Mass Effect Legendary Edition and other collections in one install list each game's .exe in ⋯. Each remembers its own trainer and Cheat Engine table. (#125)
-- With Save on, a mark shows which mods the trainer doesn't let Save keep.
-- With the game closed, the Saved tab shows what comes back at the next start and lets you take mods out.
 - A click on a collection now shows its mods instead of turning them on. Activate turns it on and turns off the one before it; with Save on it comes back at the next start.
 - Edit a collection's mods, values, name, color and icon, also with the game closed.
 - Right-click a mod to pin it or change its collections. Ctrl and Shift pick several mods at once.
 - On the phone, collections work the same: a tap shows a collection's mods, Activate turns it on. You make and delete them on the PC.
-- Settings > Overlay has Off: no overlay in any game, except those you turn it on for in ⋯.
+
+### Mods and games
+
+- Mass Effect Legendary Edition and other collections in one install list each game's .exe in ⋯. Each remembers its own trainer and Cheat Engine table. (#125)
+- With Save on, a mark shows which mods the trainer doesn't let Save keep.
+- With the game closed, the Saved tab shows what comes back at the next start and lets you take mods out.
+
+### Motion
+
 - Menus, windows, the map and the menus in it flow out of what you press, and back into it.
 - The mark on tabs, switches and options glides to your pick.
 - Settings pages, trainers and tables, and games slide into one another.
+
+### App
+
 - A new version no longer opens a window at start. It waits in the status bar and installs when you quit; click it to restart right away.
+- Settings > Overlay has Off: no overlay in any game, except those you turn it on for in ⋯.
 
 ### Fixes
 
