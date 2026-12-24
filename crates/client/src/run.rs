@@ -2,8 +2,12 @@
 
 mod join;
 mod policy;
+mod programs;
 
-use std::time::{Duration, Instant};
+use std::{
+    sync::Arc,
+    time::{Duration, Instant},
+};
 
 use blocking::unblock;
 use futures::{FutureExt, StreamExt, channel::mpsc, future::Shared, stream::BoxStream};
@@ -12,12 +16,12 @@ use model::{Failure, FailureKind, Install, Launch, Live, Match, Plan, Process, R
 pub use join::join;
 pub use policy::Denied;
 pub(crate) use policy::admit;
+pub use programs::programs;
 
 type Result<T> = std::result::Result<T, Failure>;
 
-// Allow extra time when the user has to launch the game manually.
-const LAUNCHED_WITHIN: Duration = Duration::from_secs(45);
-const STARTED_BY_USER_WITHIN: Duration = Duration::from_secs(180);
+// The launcher may open a window of its own first, where the user still has to press Play.
+const STARTED_WITHIN: Duration = Duration::from_secs(180);
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Stage {
@@ -37,6 +41,8 @@ pub struct Site {
     pub matched: Option<Match>,
     /// The install's files that are other games (`Rule::except`).
     pub except: Vec<String>,
+    /// The program to attach to in place of the one the trainer names, by its file name (`Game::process`).
+    pub process: Option<Arc<str>>,
 }
 
 /// One process wait and one clock, independent of the trainer's event stream.
@@ -131,11 +137,13 @@ pub async fn start(site: Site, plan: Plan, mut stage: impl FnMut(Stage)) -> Resu
             let started;
             (_ready, started) = launched.await?;
             stage(Stage::WaitingForGame);
-            let within = if started { plan.launch_within.unwrap_or(LAUNCHED_WITHIN) } else { STARTED_BY_USER_WITHIN };
+            let within = plan.launch_within.map_or(STARTED_WITHIN, |own| own.max(STARTED_WITHIN));
             // Its timeout says who was to start the game.
             let kind = if started { FailureKind::NotStarted } else { FailureKind::NotRunning };
-            let late = || Failure { detail: format!("the game did not start in {} s", within.as_secs()), ..Failure::new(kind) };
-            agent::wait(&rule, within).await?.ok_or_else(late)?
+            match agent::wait(&rule, within).await? {
+                Some(process) => process,
+                None => return Err(programs::absent(rule, kind, within).await),
+            }
         }
     };
 
@@ -165,9 +173,13 @@ pub fn start_game(Site { install, matched, .. }: &Site) -> Result<()> {
     started.then_some(()).ok_or_else(none)
 }
 
-/// The process `target` names at a `Site`.
-pub fn rule(target: &Target, Site { install, except, .. }: &Site) -> Rule {
-    Rule { target: target.clone(), location: install.location.clone(), alternates: install.alternates.clone(), except: except.clone() }
+/// The process `target` names at a `Site`, or the program the user chose there.
+pub fn rule(target: &Target, Site { install, except, process, .. }: &Site) -> Rule {
+    let (target, except) = match process {
+        Some(name) => (Target { image: Some(name.to_string()), arguments: None, ..target.clone() }, Vec::new()),
+        None => (target.clone(), except.clone()),
+    };
+    Rule { target, location: install.location.clone(), alternates: install.alternates.clone(), except }
 }
 
 /// Whether `rule`'s process runs now, then each change, at any age; dropping the stream stops the watch. For a
@@ -273,7 +285,7 @@ mod tests {
     }
 
     fn at(install: Install) -> Site {
-        Site { install, matched: None, except: Vec::new() }
+        Site { install, matched: None, except: Vec::new(), process: None }
     }
 
     fn start_of(run: (Install, Plan)) -> Failure {
@@ -331,6 +343,26 @@ mod tests {
         plan.target.image = Some("not-running-anywhere.exe".into());
         assert_eq!(start_of((install, plan)).kind, FailureKind::ExternalLaunch);
         assert_eq!((probe.readied.load(Ordering::SeqCst), probe.attached.load(Ordering::SeqCst)), (0, 0));
+    }
+
+    #[test]
+    fn a_game_that_never_came_keeps_who_was_to_start_it() {
+        let me = std::env::current_exe().unwrap();
+        let (install, mut plan) = of_me(&Arc::default(), Origin::Picked(me), Launch::Start, Duration::ZERO);
+        plan.target.image = Some("not-running-anywhere.exe".into());
+        let late = block_on(programs::absent(rule(&plan.target, &at(install)), FailureKind::NotRunning, STARTED_WITHIN));
+        assert_eq!((late.kind, late.detail.as_str()), (FailureKind::NotRunning, "the game did not start in 180 s"));
+    }
+
+    #[test]
+    fn a_chosen_program_is_attached_to_whatever_the_trainer_names() {
+        let probe = Arc::new(Probe::default());
+        let (install, mut plan) = of_me(&probe, Origin::Launcher(model::StoreId::parse("itch:0").unwrap()), Launch::User, Duration::ZERO);
+        let me = plan.target.image.replace("not-running-anywhere.exe".into()).unwrap();
+        plan.target.arguments = Some("--no-such-argument".into());
+        let chosen = Site { except: vec![me.to_lowercase()], process: Some(me.to_uppercase().into()), ..at(install) };
+        assert_eq!(block_on(start(chosen, plan, |_| {})).err().unwrap().kind, FailureKind::Refused, "it went on to attach");
+        assert_eq!(probe.attached.load(Ordering::SeqCst), 1);
     }
 
     #[test]

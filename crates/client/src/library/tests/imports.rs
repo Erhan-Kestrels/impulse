@@ -45,6 +45,7 @@ fn groups_match_single_queries_even_with_repeated_kept_choices_and_disabled_engi
             (engine(), Ref::parse("wand:5"), vec![]),
             (imports[0].offer.engine.clone(), Some(if game.id == first { a } else { b }.clone()), vec![a.clone(), a.clone()]),
         ],
+        ..Chosen::default()
     };
     library.relink(chosen, &imports, &[engine()]);
     let record = Ref::parse("wand:5").unwrap();

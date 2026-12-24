@@ -41,6 +41,7 @@ fn game(tabs: Vec<Tab>, in_use: Option<&str>, support: Support) -> Game {
         releases: Vec::new(),
         parts: Vec::new(),
         picked: None,
+        process: None,
         install: None,
         other: None,
         page: None,

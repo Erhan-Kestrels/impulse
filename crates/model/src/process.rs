@@ -18,7 +18,7 @@ pub struct Process {
 }
 
 /// How a trainer names its game's process, wherever the game is installed.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Target {
     /// Path suffix of the executable, `*` matching inside one folder or file name. Without it
     /// the install folder decides.

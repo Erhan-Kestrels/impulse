@@ -31,5 +31,5 @@ The game's process: find it, check what may enter it, load a DLL into it, start 
 ## Decisions
 - A garbled import table stays hidden after the attach: the next attach to the same process walks it again.
 - Revocation is not checked: it needs the network, and a trainer must start offline.
-- Protected processes that cannot be opened are skipped by the search, not errors.
+- Protected processes that cannot be opened are skipped by the search, not errors; `nearby` names them once a wait runs out, for a run closed to us is not a game that never started.
 - `watch` wakes on a top-level window of a matching process shown or brought to the front and on the match's exit, never on a timer: a program that never has such a window is not seen (games do). Shown alone is not enough: a window made visible through its style (Dawn of War) sends no show event.

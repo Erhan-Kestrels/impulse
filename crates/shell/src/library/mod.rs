@@ -50,7 +50,7 @@ pub enum LibraryEvent {
     Listed,
     /// Another game is open: the user's pick, or the first when the open one left the list.
     Opened,
-    /// A game's install changed, and with it maybe its trainer.
+    /// A game's install changed, and with it maybe its trainer, or the program to attach to.
     Switched,
     /// The user linked a game to a title for its maps, or took the link away.
     Linked,
