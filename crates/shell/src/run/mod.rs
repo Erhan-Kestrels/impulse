@@ -6,6 +6,7 @@ mod cheats;
 mod clock;
 mod elevation;
 mod events;
+mod process;
 mod readout;
 mod resume;
 mod seen;
@@ -28,6 +29,7 @@ use clock::Clock;
 pub use elevation::{Elevation, Hosted, Pending};
 use gpui_kit::{App, Context, Entity, EventEmitter, Task};
 use model::{EngineId, Failure, Process, Ref, Rival, Session};
+pub use process::process_items;
 pub use readout::{ReadLease, ReadingsChanged, Readout};
 use resume::Resume;
 use session::{Playing, TrainerSession};
@@ -148,6 +150,7 @@ pub struct Runs {
     handing_over: bool,
     hosted: Vec<GameId>,
     seen: Option<seen::Seen>,
+    programs: process::Programs,
 }
 
 impl EventEmitter<GameEvent> for Runs {}
@@ -165,6 +168,9 @@ impl Runs {
         cx.subscribe(&library, |runs, library, event: &LibraryEvent, cx| {
             if matches!(event, LibraryEvent::Listed) && runs.game().is_some_and(|game| library.read(cx).game(game).is_none()) {
                 runs.stop_all(cx);
+            }
+            if matches!(event, LibraryEvent::Opened) {
+                runs.programs.open = None;
             }
             runs.follow_seen(cx);
         })
@@ -197,6 +203,7 @@ impl Runs {
             handing_over: false,
             hosted: Vec::new(),
             seen: None,
+            programs: process::Programs::default(),
         };
         if let Some(game) = resume {
             runs.resume(game, cx);

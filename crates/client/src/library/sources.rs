@@ -14,6 +14,8 @@ pub enum Entry {
     Use(bool, Option<String>),
     Pick,
     Forget,
+    /// The programs its trainers may attach to beside it, never picked itself.
+    Process,
     /// Another record's trainer, picked by name.
     Trainer,
     /// Back to its own record's trainer.
@@ -42,6 +44,7 @@ pub enum Label {
     Add,
     Change,
     Remove,
+    Process,
     Trainer,
     OwnTrainer,
     /// The import kind's name.
@@ -57,8 +60,8 @@ pub enum Label {
 pub const GAME_SETTINGS: [(Entry, Label); 3] =
     [(Entry::Overlay, Label::Overlay), (Entry::Hotkeys, Label::Hotkeys), (Entry::Hide, Label::Hide)];
 
-/// The menu in two groups: the game's (the launcher's install first, then the picked executable, what to do with one,
-/// its settings), then the engine in use's: an importing engine's (`import`: its source and its kind's name) import and
+/// The menu in two groups: the game's (the launcher's install first, then the picked executable, what to do with one, the
+/// program to attach to, its settings), then the engine in use's: an importing engine's (`import`: its source and its kind's name) import and
 /// removal of the one in use, else the trainer's choice and its release. The entry in use, and where the engine's
 /// group starts.
 pub fn entries(game: &Game, import: Option<&(SourceId, Text)>) -> (Vec<(Entry, Label)>, usize, usize) {
@@ -77,6 +80,7 @@ pub fn entries(game: &Game, import: Option<&(SourceId, Text)>) -> (Vec<(Entry, L
     if picked {
         entries.push((Entry::Forget, Label::Remove));
     }
+    entries.push((Entry::Process, Label::Process));
     entries.extend(GAME_SETTINGS);
     let engine = entries.len();
     let imported = game.trainer_from().is_some_and(|from| from.record.is_none());
@@ -218,6 +222,7 @@ mod tests {
             releases: Vec::new(),
             parts: Vec::new(),
             picked: None,
+            process: None,
             install: Some(install),
             other,
             page: None,
@@ -234,7 +239,19 @@ mod tests {
         let [overlay, hotkeys, hide] = GAME_SETTINGS;
         assert_eq!(
             (only, current, engine),
-            (vec![store, (Entry::Pick, Label::Add), overlay, hotkeys, hide, (Entry::Trainer, Label::Trainer)], 0, 5)
+            (
+                vec![
+                    store,
+                    (Entry::Pick, Label::Add),
+                    (Entry::Process, Label::Process),
+                    overlay,
+                    hotkeys,
+                    hide,
+                    (Entry::Trainer, Label::Trainer)
+                ],
+                0,
+                6
+            )
         );
         let (both, current, _) = entries(&game(exe, Some(steam)), None);
         assert_eq!(current, 1);
@@ -245,6 +262,7 @@ mod tests {
                 (Entry::Use(false, None), Label::Exe("game.exe".into())),
                 (Entry::Pick, Label::Change),
                 (Entry::Forget, Label::Remove),
+                (Entry::Process, Label::Process),
                 (Entry::Overlay, Label::Overlay),
                 (Entry::Hotkeys, Label::Hotkeys),
                 (Entry::Hide, Label::Hide),

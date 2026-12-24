@@ -23,7 +23,7 @@ use crate::{
     hotkeys::Hotkeys,
     library::{GamePicker, Library, LibraryEvent, pick_source, source_options, version_rows},
     overlay::{InGame, Layer, modes, overlay_hotkey},
-    run::{Ask, RunEvent, Runs, run_button},
+    run::{Ask, RunEvent, Runs, process_items, run_button},
     settings::Settings,
     trainer::{Trainers, title},
     ui::{
@@ -67,7 +67,7 @@ impl Hero {
                 return;
             }
             if hero.library.read(cx).opened().is_some_and(|game| game.location().is_some()) {
-                hero.load_releases(false, cx);
+                hero.load_branches(false, cx);
             }
         })
         .detach();
@@ -187,18 +187,22 @@ impl Hero {
                 _ = opened.update(cx, |hero, cx| {
                     hero.menu = open;
                     if open && let Some(game) = hero.library.read(cx).open_id() {
-                        hero.load_releases(hero.runs.read(cx).holds(game), cx);
+                        hero.load_branches(hero.runs.read(cx).holds(game), cx);
                     }
                     cx.notify();
                 });
             })
     }
 
-    /// The Version branch's rows, if the menu has one.
-    fn load_releases(&self, held: bool, cx: &mut Context<Self>) {
+    /// The Version and Process branches' rows, for those the menu has.
+    fn load_branches(&self, held: bool, cx: &mut Context<Self>) {
         let library = self.library.read(cx);
-        if library.opened().is_some_and(|game| source_options(library, game, held).has(&Entry::Version)) {
+        let Some(source) = library.opened().map(|game| source_options(library, game, held)) else { return };
+        if source.has(&Entry::Version) {
             self.trainers.update(cx, |trainers, cx| trainers.load_releases(cx));
+        }
+        if source.has(&Entry::Process) {
+            self.runs.update(cx, |runs, cx| runs.read_programs(cx));
         }
     }
 
@@ -219,6 +223,7 @@ impl Hero {
                 .when(current == Some(at), |item| item.current(true));
             match entry {
                 Entry::Version => self.version(item, game, view, cx),
+                Entry::Process => self.process(item, game, view, cx),
                 Entry::Overlay => self.overlay(item, game, profile.overlay(), view, cx),
                 Entry::Hotkeys => self.keys(item, game, profile.hotkeys, view, cx),
                 entry => picks(item, game, view, move |hero, id, window, cx| hero.pick(id, &entry, window, cx)),
@@ -255,6 +260,16 @@ impl Hero {
             })
         });
         item.branch(rows).when_some(caption, Item::meta)
+    }
+
+    fn process(&self, item: Item, game: &Game, view: &WeakEntity<Self>, cx: &App) -> Item {
+        let choose = |row: Item, name: Option<SharedString>| {
+            picks(row, game, view, move |hero, id, _, cx| {
+                hero.library.update(cx, |library, cx| library.set_process(id, name.as_deref(), cx));
+            })
+        };
+        let own = game.process.as_deref().map_or_else(|| t(cx, key::RUN_PROCESS_AUTO), |name| name.to_owned().into());
+        item.branch(process_items(self.runs.read(cx), game.process.as_deref(), choose, cx)).meta(own)
     }
 
     fn overlay(&self, item: Item, game: &Game, own: Option<OverlayMode>, view: &WeakEntity<Self>, cx: &App) -> Item {

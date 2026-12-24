@@ -26,7 +26,8 @@ impl Resume {
             _ => {}
         });
         let installed = cx.subscribe(trainers, |runs, _, event: &TrainerEvent, cx| {
-            if matches!(event, TrainerEvent::Installed(_)) {
+            // `Changed` too: a sheet the run before held is free again.
+            if matches!(event, TrainerEvent::Installed(_) | TrainerEvent::Changed(_)) {
                 runs.resume_start(cx);
             }
         });

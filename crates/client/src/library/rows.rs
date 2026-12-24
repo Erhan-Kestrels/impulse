@@ -290,6 +290,7 @@ pub(super) fn game(id: GameId, entry: Option<model::Game>, install: Option<Found
         releases: Vec::new(),
         parts: Vec::new(),
         picked: None,
+        process: None,
         install,
         other: None,
         page: None,

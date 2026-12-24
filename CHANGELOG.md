@@ -8,6 +8,7 @@ The newest entry must match the version in `Cargo.toml`. A `-pre` build reads th
 ### Mods and games
 
 - Impulse waits 3 minutes for a game to start, not 45 seconds: time to press Play in a launcher of its own, like REDlauncher in Cyberpunk 2077. (#123)
+- Impulse can't find the game? Pick its process yourself: Choose process while it waits, or Process in ⋯. It is remembered for the game, and Auto takes it back. (#123)
 
 ## [0.15.0] - 2026-12-24
 

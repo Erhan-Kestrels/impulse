@@ -69,6 +69,7 @@ impl Runs {
             && let Play::Busy { stage: current, .. } = &mut slot.play
         {
             *current = stage;
+            self.programs.open = None;
             cx.notify();
         }
     }

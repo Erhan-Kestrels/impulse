@@ -59,6 +59,14 @@ impl Library {
         cx.emit(LibraryEvent::Switched);
     }
 
+    /// The program the game's trainers attach to, by its file name; `None`: the one each trainer names.
+    pub fn set_process(&mut self, id: &GameId, process: Option<&str>, cx: &mut Context<Self>) {
+        let Some(game) = self.game(id).filter(|_| !self.holds.holds(id)) else { return };
+        self.selections.set_process(id, game.edition().as_deref(), process);
+        self.relink(cx);
+        cx.emit(LibraryEvent::Switched);
+    }
+
     /// Makes `exe` the source of a listed game, read as the catalog record `record` (its own when `None`). A run may take
     /// the game while the executable is read: it is asked again then.
     pub fn pick(&mut self, id: GameId, exe: PathBuf, record: Option<&Ref>, cx: &mut Context<Self>) {

@@ -45,7 +45,8 @@ impl Game {
         if let Some(id) = Self::launcher_from(found, from) {
             install.origin = Origin::Launcher(id.clone());
         }
-        Some(Site { install, matched: Self::matched_from(found, from).cloned(), except: self.other_editions(from) })
+        let matched = Self::matched_from(found, from).cloned();
+        Some(Site { install, matched, except: self.other_editions(from), process: self.process.clone() })
     }
 
     /// The chosen record's match when `found` is one of its, else the shown one's.
@@ -129,6 +130,7 @@ mod tests {
         let chosen = |_: &_| Chosen {
             active: Some(engine("e")),
             engines: vec![(engine("x"), Ref::parse("wand:3"), Vec::new()), (engine("ce"), Ref::parse("tables:a"), Vec::new())],
+            ..Chosen::default()
         };
         list.relink(chosen, std::slice::from_ref(&table), &[engine("e"), engine("x"), engine("ce")]);
         let game = &list.games[0];

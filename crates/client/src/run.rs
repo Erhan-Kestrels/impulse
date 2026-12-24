@@ -2,9 +2,10 @@
 
 mod join;
 mod policy;
+mod programs;
 
 use std::{
-    path::PathBuf,
+    sync::Arc,
     time::{Duration, Instant},
 };
 
@@ -15,6 +16,7 @@ use model::{Failure, FailureKind, Install, Launch, Live, Match, Plan, Process, R
 pub use join::join;
 pub use policy::Denied;
 pub(crate) use policy::admit;
+pub use programs::programs;
 
 type Result<T> = std::result::Result<T, Failure>;
 
@@ -39,6 +41,8 @@ pub struct Site {
     pub matched: Option<Match>,
     /// The install's files that are other games (`Rule::except`).
     pub except: Vec<String>,
+    /// The program to attach to in place of the one the trainer names, by its file name (`Game::process`).
+    pub process: Option<Arc<str>>,
 }
 
 /// One process wait and one clock, independent of the trainer's event stream.
@@ -138,7 +142,7 @@ pub async fn start(site: Site, plan: Plan, mut stage: impl FnMut(Stage)) -> Resu
             let kind = if started { FailureKind::NotStarted } else { FailureKind::NotRunning };
             match agent::wait(&rule, within).await? {
                 Some(process) => process,
-                None => return Err(absent(rule, kind, within).await),
+                None => return Err(programs::absent(rule, kind, within).await),
             }
         }
     };
@@ -161,23 +165,6 @@ pub async fn start(site: Site, plan: Plan, mut stage: impl FnMut(Stage)) -> Resu
     Ok((game, trainer))
 }
 
-/// Why no game came `within`: the log gets what runs in its place, the user whether it runs but is closed to us.
-async fn absent(rule: Rule, kind: FailureKind, within: Duration) -> Failure {
-    let (image, folder) = (rule.target.image.clone(), rule.location.clone());
-    let near = unblock(move || agent::nearby(&rule)).await.unwrap_or_else(|e| {
-        log::warn!("cannot look for what runs: {e:#}");
-        agent::Nearby::default()
-    });
-    let list = |paths: &[PathBuf]| paths.iter().map(|path| path.display().to_string()).collect::<Vec<_>>().join(", ");
-    let (image, open, closed) = (image.as_deref().unwrap_or("any program"), list(&near.open), list(&near.closed));
-    log::info!("looked for {image} in {}; running there: [{open}]; closed to us: [{closed}]", folder.display());
-    if near.closed.is_empty() {
-        Failure { detail: format!("the game did not start in {} s", within.as_secs()), ..Failure::new(kind) }
-    } else {
-        Failure { detail: format!("cannot open {closed}"), ..Failure::new(FailureKind::Protected) }
-    }
-}
-
 /// The game alone through its launcher, as the user would start it (blocking): for a trainer that attaches only then.
 pub fn start_game(Site { install, matched, .. }: &Site) -> Result<()> {
     let app = matched.as_ref().and_then(|matched| matched.app.as_deref());
@@ -186,9 +173,13 @@ pub fn start_game(Site { install, matched, .. }: &Site) -> Result<()> {
     started.then_some(()).ok_or_else(none)
 }
 
-/// The process `target` names at a `Site`.
-pub fn rule(target: &Target, Site { install, except, .. }: &Site) -> Rule {
-    Rule { target: target.clone(), location: install.location.clone(), alternates: install.alternates.clone(), except: except.clone() }
+/// The process `target` names at a `Site`, or the program the user chose there.
+pub fn rule(target: &Target, Site { install, except, process, .. }: &Site) -> Rule {
+    let (target, except) = match process {
+        Some(name) => (Target { image: Some(name.to_string()), arguments: None, ..target.clone() }, Vec::new()),
+        None => (target.clone(), except.clone()),
+    };
+    Rule { target, location: install.location.clone(), alternates: install.alternates.clone(), except }
 }
 
 /// Whether `rule`'s process runs now, then each change, at any age; dropping the stream stops the watch. For a
@@ -294,7 +285,7 @@ mod tests {
     }
 
     fn at(install: Install) -> Site {
-        Site { install, matched: None, except: Vec::new() }
+        Site { install, matched: None, except: Vec::new(), process: None }
     }
 
     fn start_of(run: (Install, Plan)) -> Failure {
@@ -359,8 +350,19 @@ mod tests {
         let me = std::env::current_exe().unwrap();
         let (install, mut plan) = of_me(&Arc::default(), Origin::Picked(me), Launch::Start, Duration::ZERO);
         plan.target.image = Some("not-running-anywhere.exe".into());
-        let late = block_on(absent(rule(&plan.target, &at(install)), FailureKind::NotRunning, STARTED_WITHIN));
+        let late = block_on(programs::absent(rule(&plan.target, &at(install)), FailureKind::NotRunning, STARTED_WITHIN));
         assert_eq!((late.kind, late.detail.as_str()), (FailureKind::NotRunning, "the game did not start in 180 s"));
+    }
+
+    #[test]
+    fn a_chosen_program_is_attached_to_whatever_the_trainer_names() {
+        let probe = Arc::new(Probe::default());
+        let (install, mut plan) = of_me(&probe, Origin::Launcher(model::StoreId::parse("itch:0").unwrap()), Launch::User, Duration::ZERO);
+        let me = plan.target.image.replace("not-running-anywhere.exe".into()).unwrap();
+        plan.target.arguments = Some("--no-such-argument".into());
+        let chosen = Site { except: vec![me.to_lowercase()], process: Some(me.to_uppercase().into()), ..at(install) };
+        assert_eq!(block_on(start(chosen, plan, |_| {})).err().unwrap().kind, FailureKind::Refused, "it went on to attach");
+        assert_eq!(probe.attached.load(Ordering::SeqCst), 1);
     }
 
     #[test]

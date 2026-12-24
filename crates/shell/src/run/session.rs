@@ -190,7 +190,7 @@ impl Runs {
         self.changed(RunEvent::Failed, cx);
     }
 
-    fn remove(&mut self, id: RunId, failure: Option<Failure>, may_remain: bool) {
+    pub(super) fn remove(&mut self, id: RunId, failure: Option<Failure>, may_remain: bool) {
         let Some(at) = self.slots.iter().position(|slot| slot.id == id) else { return };
         let slot = self.slots.remove(at);
         if let Some(error) = failure {
@@ -201,6 +201,7 @@ impl Runs {
 
     pub(super) fn changed(&mut self, event: RunEvent, cx: &mut Context<Self>) {
         cx.emit(event);
+        self.programs.open = None;
         self.follow_seen(cx);
         cx.notify();
     }

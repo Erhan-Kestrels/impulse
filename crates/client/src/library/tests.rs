@@ -92,7 +92,7 @@ fn catalog() -> Vec<model::Game> {
 /// The listed game's link.
 /// Every game chose `to`, of the engine `e`.
 fn link(to: &'static str) -> impl Fn(&Game) -> Chosen {
-    move |_| Chosen { active: Some(engine()), engines: vec![(engine(), Ref::parse(to), Vec::new())] }
+    move |_| Chosen { active: Some(engine()), engines: vec![(engine(), Ref::parse(to), Vec::new())], ..Chosen::default() }
 }
 
 fn engine() -> model::EngineId {
@@ -211,7 +211,7 @@ fn the_engine_in_use_shows_its_own_trainer_or_none_and_one_turned_off_gives_way_
     };
     let chosen = |kept: Vec<Ref>| {
         let ce = ce.clone();
-        move |_: &Game| Chosen { active: Some(ce.clone()), engines: vec![(ce.clone(), None, kept.clone())] }
+        move |_: &Game| Chosen { active: Some(ce.clone()), engines: vec![(ce.clone(), None, kept.clone())], ..Chosen::default() }
     };
     let mut list = listed_at(catalog(), 1, Some(5));
     list.relink(chosen(vec![Ref::parse("tables:a").unwrap()]), std::slice::from_ref(&table), &[engine(), ce.clone()]);
@@ -224,8 +224,7 @@ fn the_engine_in_use_shows_its_own_trainer_or_none_and_one_turned_off_gives_way_
     );
     assert_eq!(list.keeping(&table.offer.id).count(), 1);
 
-    let wrong = |_: &Game| Chosen { active: Some(engine()), engines: vec![(engine(), Some(table.offer.id.clone()), Vec::new())] };
-    list.relink(wrong, std::slice::from_ref(&table), &[engine(), ce.clone()]);
+    list.relink(link("tables:a"), std::slice::from_ref(&table), &[engine(), ce.clone()]);
     assert_eq!(list.games[0].offer().unwrap().engine, engine(), "a stale link cannot change an offer's engine");
 
     list.relink(chosen(Vec::new()), &[], &[engine()]);

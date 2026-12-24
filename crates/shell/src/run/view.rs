@@ -20,7 +20,7 @@ use tweak_ui::{
     widgets::{Callout, Press, Size, Variant, callout, capped, icon, panel, pressable, pressable_on_media, styled, text},
 };
 
-use super::{Ask, Blocked, Runs, State, clock::print};
+use super::{Ask, Blocked, Runs, State, clock::print, process::process_menu};
 use crate::{
     trainer::Trainers,
     ui::{
@@ -35,7 +35,10 @@ fn label(stage: Stage, game: &GameId, runs: &Runs, cx: &App) -> SharedString {
         Stage::Preparing => key::RUN_PREPARING,
         Stage::WaitingForApp => return tf(cx, key::RUN_RIVAL_WAIT, &[("app", Arg::Str(&rival_name(game, runs, cx)))]),
         Stage::Launching => key::RUN_LAUNCHING,
-        Stage::WaitingForGame => key::RUN_WAITING,
+        Stage::WaitingForGame => match runs.library.read(cx).game(game).and_then(|game| game.process.as_deref()) {
+            Some(exe) => return tf(cx, key::RUN_WAITING_FOR, &[("exe", Arg::Str(exe))]),
+            None => key::RUN_WAITING,
+        },
         Stage::Attaching => key::RUN_ATTACHING,
     };
     t(cx, key)
@@ -110,6 +113,7 @@ pub fn run_button(runs: &Entity<Runs>, ask: &Entity<Ask>, game: &Game, covered: 
                     .child(caption),
             )
         })
+        .children(process_menu(runs, game, covered, cx))
         .when(offer_start, |bar| {
             let caption = t(cx, key::RUN_START_GAME);
             bar.child(

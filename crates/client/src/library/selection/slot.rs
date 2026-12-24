@@ -19,6 +19,9 @@ pub(super) struct Slot {
     /// An older build's trainer link, named the same way, until a listed trainer says its engine.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub legacy: Option<String>,
+    /// The program its trainers attach to in place of the one each names, by its file name.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub process: Option<String>,
 }
 
 /// Where a removed choice was: in use, or at an index among the kept.
@@ -31,6 +34,7 @@ impl Slot {
     /// Takes each engine's choice of `other` where it has none; the rest of `other` is kept, after its own.
     pub fn absorb(&mut self, other: Slot) {
         self.legacy = self.legacy.take().or(other.legacy);
+        self.process = self.process.take().or(other.process);
         for (engine, choice) in other.choices {
             if self.choices.contains_key(&engine) {
                 self.keep(&engine, choice, usize::MAX);

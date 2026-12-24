@@ -89,6 +89,8 @@ pub struct Game {
     pub parts: Vec<Arc<model::Game>>,
     /// The edition the user picked, by its file; it may be gone from the install. Read by `Library::select`.
     pub picked: Option<Arc<str>>,
+    /// The program its trainers attach to in place of the one each names, by its file name, as the user chose.
+    pub process: Option<Arc<str>>,
     /// The install in use, with the records it is: a launcher's, or an executable the user picked; `None` for a
     /// catalog game (`browse`).
     pub install: Option<Found>,
@@ -366,7 +368,11 @@ impl Library {
         let ids = selections.iter().flat_map(|selection| &selection.engines).flat_map(|(_, current, kept)| current.iter().chain(kept));
         let find = choice::lookup(&self.catalog, imports, ids);
         let mut changed = Vec::new();
-        for (game, selection) in self.games.iter_mut().zip(selections) {
+        for (game, mut selection) in self.games.iter_mut().zip(selections) {
+            let process = selection.process.take();
+            if process.as_deref() != game.process.as_deref() {
+                Arc::make_mut(game).process = process.map(Into::into);
+            }
             let (engine, tabs) = choice::resolve(game, selection, on, &find);
             if (&engine, &tabs) != (&game.engine, &game.tabs) {
                 let game = Arc::make_mut(game);

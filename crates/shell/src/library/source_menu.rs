@@ -65,6 +65,7 @@ fn option(label: &Label, hidden: bool, cx: &App) -> (SharedString, &'static str)
         Label::Add => (t(cx, key::LIBRARY_SOURCE_ADD), Icon::File.path()),
         Label::Change => (t(cx, key::LIBRARY_SOURCE_CHANGE), Icon::Edit.path()),
         Label::Remove => (t(cx, key::LIBRARY_SOURCE_REMOVE), Icon::Minus.path()),
+        Label::Process => (t(cx, key::PAGE_PROCESS), Icon::Crosshair.path()),
         Label::Trainer => (t(cx, key::LIBRARY_SOURCE_TRAINER), Icon::Replace.path()),
         Label::OwnTrainer => (t(cx, key::LIBRARY_SOURCE_OWN_TRAINER), Icon::Undo.path()),
         Label::Import(name) => (tf(cx, key::LIBRARY_SOURCE_IMPORT, &[("name", Arg::Str(&text(cx, name)))]), Icon::FileImport.path()),
@@ -143,6 +144,6 @@ pub fn pick_source(library: &Entity<Library>, picker: &Entity<GamePicker>, id: G
                 remove_from_game(library, &id, &trainer, window, cx);
             }
         }
-        Entry::Version | Entry::Overlay | Entry::Hotkeys | Entry::Hide => {}
+        Entry::Process | Entry::Version | Entry::Overlay | Entry::Hotkeys | Entry::Hide => {}
     }
 }

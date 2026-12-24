@@ -13,6 +13,7 @@ mod process;
 mod trust;
 mod unhook;
 mod watch;
+mod windows;
 
 use anyhow::Result;
 use model::Process;
@@ -26,6 +27,7 @@ pub use pause::{idle, resume, suspend};
 pub use process::{all, end, of, settled, wait, wait_pinned, x64};
 pub use trust::check as signed;
 pub use watch::{Watch, watch};
+pub use windows::windows;
 
 /// Compatibility opt-ins `load_with` applies to the target after its checks and before the image maps.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]

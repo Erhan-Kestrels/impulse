@@ -84,6 +84,7 @@ pub const PAGE_ADD_MANUALLY: Key = Key("page-add-manually");
 pub const PAGE_SIGNED_OUT: Key = Key("page-signed-out");
 pub const PAGE_ADMIN: Key = Key("page-admin");
 pub const PAGE_OVERLAY: Key = Key("page-overlay");
+pub const PAGE_PROCESS: Key = Key("page-process");
 pub const PAGE_OVERLAY_MODE: Key = Key("page-overlay-mode");
 pub const PAGE_INHERITED: Key = Key("page-inherited");
 pub const PAGE_HOTKEYS: Key = Key("page-hotkeys");
