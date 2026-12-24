@@ -55,7 +55,7 @@ pub fn modes() -> impl Iterator<Item = (Key, OverlayMode)> {
 }
 
 const MODES: [(Key, OverlayMode); 3] =
-    [(key::OVERLAY_MODE_IN_GAME, OverlayMode::InGame), (key::OVERLAY_MODE_OVER, OverlayMode::Over), (key::OFF, OverlayMode::Off)];
+    [(key::OFF, OverlayMode::Off), (key::OVERLAY_MODE_OVER, OverlayMode::Over), (key::OVERLAY_MODE_IN_GAME, OverlayMode::InGame)];
 
 pub struct InGame {
     registry: Arc<Registry>,
