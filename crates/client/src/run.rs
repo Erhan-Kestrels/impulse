@@ -3,7 +3,10 @@
 mod join;
 mod policy;
 
-use std::time::{Duration, Instant};
+use std::{
+    path::PathBuf,
+    time::{Duration, Instant},
+};
 
 use blocking::unblock;
 use futures::{FutureExt, StreamExt, channel::mpsc, future::Shared, stream::BoxStream};
@@ -15,9 +18,8 @@ pub(crate) use policy::admit;
 
 type Result<T> = std::result::Result<T, Failure>;
 
-// Allow extra time when the user has to launch the game manually.
-const LAUNCHED_WITHIN: Duration = Duration::from_secs(45);
-const STARTED_BY_USER_WITHIN: Duration = Duration::from_secs(180);
+// The launcher may open a window of its own first, where the user still has to press Play.
+const STARTED_WITHIN: Duration = Duration::from_secs(180);
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Stage {
@@ -131,11 +133,13 @@ pub async fn start(site: Site, plan: Plan, mut stage: impl FnMut(Stage)) -> Resu
             let started;
             (_ready, started) = launched.await?;
             stage(Stage::WaitingForGame);
-            let within = if started { plan.launch_within.unwrap_or(LAUNCHED_WITHIN) } else { STARTED_BY_USER_WITHIN };
+            let within = plan.launch_within.map_or(STARTED_WITHIN, |own| own.max(STARTED_WITHIN));
             // Its timeout says who was to start the game.
             let kind = if started { FailureKind::NotStarted } else { FailureKind::NotRunning };
-            let late = || Failure { detail: format!("the game did not start in {} s", within.as_secs()), ..Failure::new(kind) };
-            agent::wait(&rule, within).await?.ok_or_else(late)?
+            match agent::wait(&rule, within).await? {
+                Some(process) => process,
+                None => return Err(absent(rule, kind, within).await),
+            }
         }
     };
 
@@ -155,6 +159,23 @@ pub async fn start(site: Site, plan: Plan, mut stage: impl FnMut(Stage)) -> Resu
     }
     let game = GameSession { process, exit: exit.shared(), since: Instant::now(), closed: false, install };
     Ok((game, trainer))
+}
+
+/// Why no game came `within`: the log gets what runs in its place, the user whether it runs but is closed to us.
+async fn absent(rule: Rule, kind: FailureKind, within: Duration) -> Failure {
+    let (image, folder) = (rule.target.image.clone(), rule.location.clone());
+    let near = unblock(move || agent::nearby(&rule)).await.unwrap_or_else(|e| {
+        log::warn!("cannot look for what runs: {e:#}");
+        agent::Nearby::default()
+    });
+    let list = |paths: &[PathBuf]| paths.iter().map(|path| path.display().to_string()).collect::<Vec<_>>().join(", ");
+    let (image, open, closed) = (image.as_deref().unwrap_or("any program"), list(&near.open), list(&near.closed));
+    log::info!("looked for {image} in {}; running there: [{open}]; closed to us: [{closed}]", folder.display());
+    if near.closed.is_empty() {
+        Failure { detail: format!("the game did not start in {} s", within.as_secs()), ..Failure::new(kind) }
+    } else {
+        Failure { detail: format!("cannot open {closed}"), ..Failure::new(FailureKind::Protected) }
+    }
 }
 
 /// The game alone through its launcher, as the user would start it (blocking): for a trainer that attaches only then.
@@ -331,6 +352,15 @@ mod tests {
         plan.target.image = Some("not-running-anywhere.exe".into());
         assert_eq!(start_of((install, plan)).kind, FailureKind::ExternalLaunch);
         assert_eq!((probe.readied.load(Ordering::SeqCst), probe.attached.load(Ordering::SeqCst)), (0, 0));
+    }
+
+    #[test]
+    fn a_game_that_never_came_keeps_who_was_to_start_it() {
+        let me = std::env::current_exe().unwrap();
+        let (install, mut plan) = of_me(&Arc::default(), Origin::Picked(me), Launch::Start, Duration::ZERO);
+        plan.target.image = Some("not-running-anywhere.exe".into());
+        let late = block_on(absent(rule(&plan.target, &at(install)), FailureKind::NotRunning, STARTED_WITHIN));
+        assert_eq!((late.kind, late.detail.as_str()), (FailureKind::NotRunning, "the game did not start in 180 s"));
     }
 
     #[test]

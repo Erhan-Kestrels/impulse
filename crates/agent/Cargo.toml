@@ -19,6 +19,7 @@ anyhow.workspace = true
 blocking.workspace = true
 log.workspace = true
 windows-sys = { workspace = true, features = [
+    "Wdk_System_SystemInformation",
     "Wdk_System_Threading",
     "Win32_Foundation",
     "Win32_Security",

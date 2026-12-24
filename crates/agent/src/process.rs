@@ -163,6 +163,10 @@ fn command_line(target: &Process) -> Result<String> {
 
 /// Every process we may look at (blocking). Protected ones are skipped.
 fn running() -> Result<Vec<Candidate>> {
+    Ok(pids()?.into_iter().filter_map(candidate).collect())
+}
+
+pub(crate) fn pids() -> Result<Vec<u32>> {
     let mut pids = vec![0u32; 1024];
     let count = loop {
         let mut bytes = 0;
@@ -177,7 +181,8 @@ fn running() -> Result<Vec<Candidate>> {
         }
         pids.resize(pids.len() * 2, 0);
     };
-    Ok(pids[..count].iter().filter_map(|&pid| candidate(pid)).collect())
+    pids.truncate(count);
+    Ok(pids)
 }
 
 /// Every process of the rival we can look at (blocking): identities only. Protected ones are skipped.
@@ -209,7 +214,7 @@ pub fn end(targets: &[Process]) -> Result<()> {
     first.map_or(Ok(()), Err)
 }
 
-fn exited(process: &Handle) -> bool {
+pub(crate) fn exited(process: &Handle) -> bool {
     let mut code = 0;
     // SAFETY: a live process handle opened with query rights; `code` outlives the call.
     unsafe { GetExitCodeProcess(process.0, &mut code) != 0 && code != STILL_ACTIVE as u32 }
@@ -265,7 +270,7 @@ pub(crate) fn wow64(process: &Handle, pid: u32) -> Result<bool> {
     Ok(wow != 0)
 }
 
-fn opened(pid: u32) -> Option<(Handle, Process)> {
+pub(crate) fn opened(pid: u32) -> Option<(Handle, Process)> {
     // SAFETY: plain Win32 call; the handle is owned by the guard.
     let handle = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
     if handle.is_null() {
