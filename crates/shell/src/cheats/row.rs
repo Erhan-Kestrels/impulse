@@ -1,9 +1,8 @@
 //! A primary mod and its hosted actions share one row and one hotkeys trigger.
 
-use client::{
-    profile::{ModLayout, Values},
-    trainer::Sheet,
-};
+use std::collections::HashMap;
+
+use client::{profile::ModLayout, trainer::Sheet};
 use gpui_kit::{
     Context, Div, Hsla, IntoElement, SharedString, Stateful,
     component::{h_flex, v_flex},
@@ -34,8 +33,12 @@ pub(super) struct Draw<'a> {
     pub live: bool,
     pub caps: bool,
     pub first_cap: bool,
-    /// While the Save switch is on.
-    pub kept: Option<&'a Values>,
+    /// The Save switch is on.
+    pub saves: bool,
+    /// What comes back at the next start, while nothing runs.
+    pub saved: &'a HashMap<usize, (f64, SharedString)>,
+    /// On the Saved tab.
+    pub leaves: bool,
     pub game: Option<&'a Readout>,
     pub view: View,
     pub trail: Option<SharedString>,
@@ -49,17 +52,14 @@ impl Draw<'_> {
         self.view.size()
     }
 
-    /// The game's own report, else the sheet's value.
+    /// The saved value, else the game's own report or the sheet's.
     pub fn value(&self, index: usize) -> f64 {
-        self.sheet.current(index, self.game.and_then(|game| game.value(index)))
+        let saved = self.saved.get(&index).map(|saved| saved.0);
+        saved.unwrap_or_else(|| self.sheet.current(index, self.game.and_then(|game| game.value(index))))
     }
 
     pub fn on(&self, index: usize) -> bool {
-        if self.live {
-            return self.value(index) != 0.;
-        }
-        let kept = self.kept.and_then(|kept| kept.get(&self.sheet.cheats()[index].id));
-        self.sheet.restores(index) && kept.is_some_and(|&value| value != 0.)
+        (self.live || self.saved.contains_key(&index)) && self.value(index) != 0.
     }
 }
 
@@ -148,6 +148,8 @@ impl CheatList {
         let value = h_flex().min_w(px(column(printed, tk, draw.size()))).flex_none().justify_end();
         face.child(body.child(if unsupported {
             value.child(badge(t(cx, key::CHEATS_UNSUPPORTED), Role::Neutral).small().outline(None))
+        } else if draw.leaves {
+            value.child(self.saved_value(draw, index, cx))
         } else {
             value.child(self.control(draw, index, settable, cx))
         }))
@@ -206,7 +208,7 @@ impl CheatList {
                     .tipped(),
             );
         }
-        let unsaved = (draw.kept.is_some() && sheet.unsaved(index)).then(|| t(cx, key::CHEATS_UNSAVED));
+        let unsaved = (draw.saves && sheet.unsaved(index)).then(|| t(cx, key::CHEATS_UNSAVED));
         for (id, said, glyph, ink) in [
             ("note", &row.tip, Icon::Info, note),
             ("reason", &row.unsupported, Icon::Info, tk.color.warning.ink),

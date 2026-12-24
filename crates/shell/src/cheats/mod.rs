@@ -330,11 +330,8 @@ impl CheatList {
                 if !self.is_running(cx)
                     && let Some(printed) = self.printed.as_mut().filter(|printed| printed.game == *game)
                 {
-                    trainers.update(cx, |trainers, cx| {
-                        if let Some(sheet) = trainers.sheet(game).filter(|s| s.id == printed.sheet) {
-                            printed.refill(&sheet.values, window, cx);
-                        }
-                    });
+                    // Its fields are made again with what is kept now.
+                    printed.attempt(printed.run);
                 }
             }
         }

@@ -393,6 +393,7 @@ cheats-no-visible-match = Nessun risultato nelle categorie visibili
 cheats-no-match = Nessuna mod corrisponde al filtro
 cheats-no-pinned = Nessuna mod fissata corrisponde
 cheats-no-active = Nessuna mod attiva corrisponde
+# cheats-no-saved = No saved mods match
 cheats-updated = Gioco aggiornato
 cheats-updated-body = Il gioco è più recente della versione supportata dal trainer. Le mod potrebbero non funzionare fino al prossimo aggiornamento del trainer.
 cheats-retired = Trainer dismesso
@@ -429,6 +430,7 @@ cheats-saved = { $count ->
 }
 cheats-save-tip = Le mod che lasci attive si riattivano alla prossima sessione.
 # cheats-unsaved = The trainer doesn't let Save keep this mod.
+# cheats-unsave = Remove from saved
 cheats-reset = Reset
 cheats-reset-all = Reset tutto
 cheats-clear-saved = Azzera salvate

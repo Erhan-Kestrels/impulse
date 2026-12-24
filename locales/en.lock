@@ -328,6 +328,7 @@ cheats-no-visible-match 1d8147fdc6c0b8e6
 cheats-no-match f42931fe9fc374aa
 cheats-no-pinned f2e733596e38d8ee
 cheats-no-active 06fd3d8eafee854e
+cheats-no-saved b49f9408473fc954
 cheats-updated ea5ccc67108b3f11
 cheats-updated-body 601ec61d0eb2d44e
 cheats-retired f4e27d118699eeec
@@ -357,6 +358,7 @@ cheats-save fd712c74849dcd27
 cheats-saved 02583249293c355c
 cheats-save-tip c297a39f77c077a8
 cheats-unsaved 70b349170372ddb2
+cheats-unsave 2356687d8e73015c
 cheats-reset 1e95a2c9e99cd99f
 cheats-reset-all 05ac1361c9218590
 cheats-clear-saved 94b405f1ac43516c

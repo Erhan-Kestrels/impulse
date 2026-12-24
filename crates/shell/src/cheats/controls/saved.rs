@@ -1,20 +1,29 @@
-//! The saved bar over the rows: the game's save switch and the reset.
+//! The saved bar over the rows, the game's save switch and the reset, and a row's value on the Saved tab.
 
 use client::library::GameId;
-use gpui_kit::{Context, IntoElement, component::h_flex, prelude::*};
-use i18n::Arg;
+use gpui_kit::{App, Context, IntoElement, SharedString, component::h_flex, prelude::*};
+use model::{Cheat, Kind};
 use tweak_ui::{
     Role, Text, tokens,
-    widgets::{Press, Size, Variant, WithTip, button, separator, switch, text, tip},
+    widgets::{Press, Size, Variant, WithTip, button, clipped, icon, icon_button, separator, switch, text, tip},
 };
 
 use crate::{
-    cheats::CheatList,
+    cheats::{CheatList, printed::Row, row::Draw},
     ui::{
+        assets::Icon,
         key,
-        text::{t, tf},
+        text::{number, t},
     },
 };
+
+pub(in crate::cheats) fn saved_label(cheat: &Cheat, row: &Row, value: f64, cx: &App) -> SharedString {
+    match cheat.kind {
+        Kind::Toggle => t(cx, if value == 0. { key::OFF } else { key::ON }),
+        Kind::Selection => cheat.args.option_index(value).map(|at| row.options[at].clone()).unwrap_or_default(),
+        _ => number(value).into(),
+    }
+}
 
 impl CheatList {
     fn reset_mods(&mut self, cx: &mut Context<Self>) {
@@ -25,14 +34,9 @@ impl CheatList {
     pub(in crate::cheats) fn saved_bar(&self, game: &GameId, shown: &crate::cheats::shown::Shown, cx: &Context<Self>) -> impl IntoElement {
         let tk = tokens(cx);
         let profile = self.trainers.read(cx).trainer_profile(game);
-        let (save, kept, running) = (profile.save_mods, shown.kept, shown.running);
+        let (save, running) = (profile.save_mods, shown.running);
         let resettable = if running { shown.can_reset } else { !profile.values.is_empty() };
-        let label = if kept == 0 {
-            t(cx, key::CHEATS_SAVE)
-        } else {
-            let padded = format!("{kept:02}");
-            tf(cx, key::CHEATS_SAVED, &[("saved", Arg::Str(&padded)), ("count", Arg::Num(kept as f64))])
-        };
+        let ink = if save { tk.color.text_3 } else { tk.color.text_4 };
         let save_tip = t(cx, key::CHEATS_SAVE_TIP);
         h_flex()
             .flex_none()
@@ -40,16 +44,13 @@ impl CheatList {
             .child(separator(cx).h(tk.u(4.)).mx_0())
             .when(shown.can_save, |bar| {
                 bar.child(
-                    h_flex()
-                        .gap(tk.u(2.))
-                        .child(text(Text::Meta, label, cx).text_color(if save { tk.color.text_3 } else { tk.color.text_4 }))
-                        .child(
-                            switch("save-mods", t(cx, key::CHEATS_SAVE), save, cx)
-                                .on_press(self.action(cx, move |list, _, _, cx| {
-                                    list.to_trainer(cx, |trainers, game, cx| trainers.set_save_mods(game, !save, cx));
-                                }))
-                                .tip(tip(save_tip)),
-                        ),
+                    h_flex().gap(tk.u(2.)).child(text(Text::Meta, t(cx, key::CHEATS_SAVE), cx).text_color(ink)).child(
+                        switch("save-mods", t(cx, key::CHEATS_SAVE), save, cx)
+                            .on_press(self.action(cx, move |list, _, _, cx| {
+                                list.to_trainer(cx, |trainers, game, cx| trainers.set_save_mods(game, !save, cx));
+                            }))
+                            .tip(tip(save_tip)),
+                    ),
                 )
             })
             .child(
@@ -64,5 +65,16 @@ impl CheatList {
                 )
                 .on_press_unless(!resettable, self.action(cx, |list, _, _, cx| list.reset_mods(cx))),
             )
+    }
+
+    /// What it comes back with, and the way out. A value whose freeze alone is saved has the way out only.
+    pub(in crate::cheats) fn saved_value(&self, draw: &Draw, index: usize, cx: &Context<Self>) -> impl IntoElement {
+        let tk = tokens(cx);
+        let said = draw.saved.get(&index).map(|(_, said)| said.clone());
+        let said = said.map(|said| clipped(("saved", index), Text::Name, said).min_w_0().text_color(tk.color.accent.ink));
+        let leave = icon_button(("unsave", index), t(cx, key::CHEATS_UNSAVE), icon(Icon::Close.path(), 13., tk.color.text_3), 24., cx)
+            .on_press(self.action(cx, move |list, _, _, cx| list.to_trainer(cx, |trainers, game, cx| trainers.unsave(game, index, cx))))
+            .tipped();
+        h_flex().min_w_0().gap(tk.u(1.5)).children(said).child(leave)
     }
 }

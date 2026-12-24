@@ -184,7 +184,8 @@ impl CheatList {
                     _ if listing.hidden_match && !filtering => key::CHEATS_ALL_HIDDEN,
                     _ if listing.hidden_match => key::CHEATS_NO_VISIBLE_MATCH,
                     Scope::Pinned => key::CHEATS_NO_PINNED,
-                    Scope::Active => key::CHEATS_NO_ACTIVE,
+                    Scope::Active if projection.running => key::CHEATS_NO_ACTIVE,
+                    Scope::Active => key::CHEATS_NO_SAVED,
                     Scope::All => key::CHEATS_NO_MATCH,
                 };
                 let row = h_flex()

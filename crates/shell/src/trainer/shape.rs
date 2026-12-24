@@ -16,6 +16,13 @@ impl Trainers {
         }
     }
 
+    /// The mod does not come back at the next start.
+    pub fn unsave(&mut self, game: &GameId, index: usize, cx: &mut Context<Self>) {
+        if self.edit_sheet(game, |sheet, profile| sheet.unsave(index, &mut profile.values)) {
+            self.changed(game, cx);
+        }
+    }
+
     pub fn set_layout(&mut self, game: &GameId, layout: ModLayout, cx: &mut Context<Self>) {
         self.edit_view(game, |profile| profile.layout = layout, cx);
     }

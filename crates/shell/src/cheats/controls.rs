@@ -21,7 +21,7 @@ use tweak_ui::{
     },
 };
 
-mod saved;
+pub(super) mod saved;
 mod selection;
 
 use super::{
@@ -128,7 +128,10 @@ impl CheatList {
         }
         let (text, args) =
             (cheat.kind == Kind::Text, model::Args { size: cheat.args.size, bytes: cheat.args.bytes, ..model::Args::default() });
-        let value = if cheat.kind == Kind::Slider {
+        let saved = self.shown.as_ref().and_then(|shown| shown.saved.get(&index));
+        let value = if let Some(&(saved, _)) = saved {
+            saved
+        } else if cheat.kind == Kind::Slider {
             let report = self.runs.read(cx).readout(&printed.game, cx).and_then(|r| r.read(cx).value(index));
             sheet.current(index, report)
         } else {

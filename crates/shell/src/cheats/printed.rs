@@ -213,13 +213,6 @@ impl Printed {
             field.put(value, window, cx);
         }
     }
-
-    pub fn refill(&mut self, values: &[f64], window: &mut Window, cx: &mut App) {
-        self.drafts.retain(|_, draft| draft.once);
-        for (&index, field) in &mut self.fields {
-            field.put(values[index], window, cx);
-        }
-    }
 }
 
 /// Rebuilt only with the sheet or bindings, never when a row scrolls into view.

@@ -41,6 +41,35 @@ fn presets_keep_order_precision_and_actual_values_across_every_input() {
 }
 
 #[test]
+fn a_kept_mod_comes_back_and_goes_with_what_waits_for_it() {
+    let toggle = |id: &str, parent: Option<&str>| Cheat { parent: parent.map(str::to_owned), ..cheat(id, Kind::Toggle, Args::default()) };
+    let mut freeze = toggle("freeze", None);
+    freeze.shown.action = Some(("speed".into(), model::Text::Plain("Freeze".into())));
+    let sheet = sheet(vec![
+        toggle("god", None),
+        toggle("armor", Some("god")),
+        toggle("shield", Some("armor")),
+        cheat("speed", Kind::Number, Args::default()),
+        freeze,
+    ]);
+    let kept: Values = sheet.cheats().iter().map(|cheat| (cheat.id.clone(), 1.)).collect();
+    let without = |index: usize| {
+        let mut kept = kept.clone();
+        sheet.unsave(index, &mut kept);
+        kept.into_keys().collect::<Vec<_>>()
+    };
+    let back = |ids: &[&str]| {
+        let kept = ids.iter().map(|&id| (id.to_owned(), 1.)).collect();
+        sheet.restorable(&kept).into_iter().map(|(at, _)| at).collect::<Vec<_>>()
+    };
+    assert_eq!(back(&["god", "armor", "shield"]), [0, 1, 2]);
+    assert_eq!(back(&["god", "shield"]), [0], "its parent stays off, so the run would refuse it");
+    assert_eq!(without(0), ["freeze", "speed"]);
+    assert_eq!(without(1), ["freeze", "god", "speed"]);
+    assert_eq!(without(3), ["armor", "god", "shield"]);
+}
+
+#[test]
 fn a_list_starts_unselected_without_sending_the_sentinel_or_resetting_to_an_item() {
     let args = Args { initial: Some(-1.), options: vec!["A".into(), "B".into()], ..Default::default() };
     let mut sheet = sheet(vec![cheat("item", Kind::Selection, args)]);

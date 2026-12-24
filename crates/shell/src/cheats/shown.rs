@@ -1,6 +1,6 @@
 //! The list's logical projection is independent of scrolling and game readouts.
 
-use std::rc::Rc;
+use std::{collections::HashMap, rc::Rc};
 
 use client::{
     bindings::Target,
@@ -15,6 +15,7 @@ use tweak_ui::{
 
 use super::{
     CheatList, Menu, Printed,
+    controls::saved::saved_label,
     heads::Counts,
     printed::Bindings,
     row::Draw,
@@ -31,7 +32,11 @@ pub(super) struct Shown {
     pub filtering: bool,
     pub running: bool,
     pub active: bool,
-    pub kept: usize,
+    /// What comes back at the next start, as printed, while nothing runs, and how many rows that is.
+    pub saved: HashMap<usize, (f64, SharedString)>,
+    pub saved_rows: usize,
+    /// On the Saved tab: its rows are only taken out.
+    pub leaves: bool,
     pub can_save: bool,
     pub can_reset: bool,
     pub held: Vec<bool>,
@@ -104,11 +109,16 @@ impl CheatList {
         let refused = self.runs.read(cx).refusals(&printed.game, cx).filter(|_| self.only_refused);
         let profile = self.trainers.read(cx).trainer_profile(&printed.game);
         let scope = self.scope(profile);
+        let kept = if running { None } else { self.trainers.read(cx).saved_mods(sheet.id) };
+        let said = |(i, value)| (i, (value, saved_label(&sheet.cheats()[i], &printed.rows[i], value, cx)));
+        let saved: HashMap<_, _> = kept.into_iter().flatten().map(said).collect();
+        let comes_back = |i: usize| saved.contains_key(&i) || sheet.actions(i).any(|action| saved.contains_key(&action));
         let matches = |i: usize| {
             let include = match scope {
                 Scope::All => true,
                 Scope::Pinned => sheet.pinned.contains(&i),
-                Scope::Active => running && sheet.lit(i),
+                Scope::Active if running => sheet.lit(i),
+                Scope::Active => comes_back(i),
             };
             include
                 && results.is_none_or(|(_, matches)| matches[i])
@@ -143,7 +153,7 @@ impl CheatList {
             })
             .collect();
         let active = running && (listing.active > 0 || (listing.hidden > 0 && sheet.active() > 0));
-        let kept = if running { 0 } else { sheet.restorable(&profile.values).len() };
+        let saved_rows = (0..printed.rows.len()).filter(|&i| sheet.primary(i) && comes_back(i)).count();
         let held = profile.collections.iter().map(|collection| running && sheet.holds(&collection.mods)).collect();
         let tabs = (0..keys.len()).collect();
         Shown {
@@ -153,7 +163,9 @@ impl CheatList {
             filtering,
             running,
             active,
-            kept,
+            saved,
+            saved_rows,
+            leaves: !running && scope == Scope::Active,
             can_save: sheet.can_save(),
             can_reset: active && sheet.can_reset(),
             held,
@@ -187,7 +199,10 @@ impl CheatList {
         let run =
             MeasuredRows { scroll: scroll.clone(), count: keys.len(), revision, estimate: px(pitch), tabs: shown.tabs.clone(), retain };
         let line = cx.processor(move |list, at, window, cx| {
-            if let Line::Row { index, .. } = list.shown.as_ref().unwrap().listing.lines[at] {
+            let shown = list.shown.as_ref().unwrap();
+            if let Line::Row { index, .. } = shown.listing.lines[at]
+                && !shown.leaves
+            {
                 list.mount_field(index, window, cx);
             }
             // It reads the list: whatever notifies the list draws every row, a row's own hover that row.
@@ -226,7 +241,6 @@ impl CheatList {
                 let trainers = self.trainers.read(cx);
                 let sheet = trainers.sheet(&printed.game).unwrap();
                 let profile = trainers.trainer_profile(&printed.game);
-                let kept = (profile.save_mods && shown.can_save).then_some(&profile.values);
                 let game = self.reading.as_ref().map(|(readout, ..)| readout.read(cx));
                 let draw = Draw {
                     sheet,
@@ -234,7 +248,9 @@ impl CheatList {
                     live: shown.running,
                     caps: shown.caps,
                     first_cap: shown.first_cap == Some(at),
-                    kept,
+                    saves: profile.save_mods && shown.can_save,
+                    saved: &shown.saved,
+                    leaves: shown.leaves,
                     game,
                     view: shown.view,
                     trail,

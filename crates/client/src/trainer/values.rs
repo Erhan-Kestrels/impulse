@@ -126,10 +126,27 @@ impl Sheet {
         (0..self.cheats.len()).any(|i| self.restores(i))
     }
 
-    /// What a run starts with of the kept `values`, one per variable.
+    /// What a run starts with of the kept `values`, one per variable; none whose parent stays off, as `set` refuses it.
     pub fn restorable(&self, values: &Values) -> Vec<(usize, f64)> {
         let kept = self.valid(values).filter(|&(i, value)| self.restores(i) && (self.resent(i) || self.held(i, value)));
-        self.one_per_variable(kept).collect()
+        let mut on = vec![false; self.cheats.len()];
+        let comes = |&(i, value): &(usize, f64)| {
+            let ready = self.cheats[i].parent.is_none() || self.parent(i).is_some_and(|at| on[at]);
+            on[i] = ready && self.held(i, value);
+            ready || self.defaults[i] == Some(value)
+        };
+        self.one_per_variable(kept).filter(comes).collect()
+    }
+
+    /// Takes the row `index` out of the kept `values`, with its actions and what waits for them.
+    pub fn unsave(&self, index: usize, values: &mut Values) {
+        let row = |at: usize| at == index || self.actions(index).any(|action| action == at);
+        for at in 0..self.cheats.len() {
+            // As many steps as there are cheats: a source may name parents in a ring.
+            if std::iter::successors(Some(at), |&at| self.parent(at)).take(self.cheats.len()).any(row) {
+                values.remove(&self.cheats[at].id);
+            }
+        }
     }
 
     fn one_per_variable(&self, values: impl Iterator<Item = (usize, f64)>) -> impl Iterator<Item = (usize, f64)> {

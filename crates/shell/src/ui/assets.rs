@@ -46,6 +46,7 @@ icons! {
         EyeOff = "eye-off",
         HandGrab = "hand-grab",
         Unlink = "unlink",
+        Save = "save",
         SaveOff = "save-off",
         Info = "info",
         Lock = "lock",

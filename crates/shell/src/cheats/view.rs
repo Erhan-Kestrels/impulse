@@ -1,4 +1,5 @@
-//! Layout and the Pinned tab are trainer preferences, Active is the run's. Typed text belongs only to the open list.
+//! Layout and the Pinned tab are trainer preferences, Active is the run's: with none, what comes back at the next.
+//! Typed text belongs only to the open list.
 
 use client::profile::{ModLayout, TrainerProfile};
 use gpui_kit::{App, Context, Div, IntoElement, SharedString, component::h_flex, div, prelude::*, px};
@@ -115,10 +116,17 @@ impl CheatList {
 
     pub(super) fn scopes(&self, shown: &Shown, cx: &Context<Self>) -> impl IntoElement + use<> {
         let counted = |label, n: usize| tf(cx, key::CHEATS_MATCH, &[("name", Arg::Str(&t(cx, label))), ("count", Arg::Num(n as f64))]);
+        let running = if shown.running {
+            (Scope::Active, counted(key::RUN_ACTIVE, shown.listing.active), Icon::Zap)
+        } else {
+            let count = shown.saved_rows;
+            let caption = tf(cx, key::CHEATS_SAVED, &[("saved", Arg::Str(&count.to_string())), ("count", Arg::Num(count as f64))]);
+            (Scope::Active, caption, Icon::Save)
+        };
         let choices = [
             (Scope::All, t(cx, key::CHEATS_ALL), Icon::Layers),
             (Scope::Pinned, counted(key::CHEATS_PINNED, shown.listing.pinned), Icon::Pin),
-            (Scope::Active, counted(key::RUN_ACTIVE, if shown.running { shown.listing.active } else { 0 }), Icon::Zap),
+            running,
         ];
         let owner = self.owner(cx);
         let scopes = choices.each_ref().map(|choice| choice.0);
