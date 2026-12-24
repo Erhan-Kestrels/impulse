@@ -52,7 +52,6 @@ const ready = (lines: Line[]): Ready => ({
         cheat('Script', { control: { kind: 'none' } }),
         cheat('Notes', { control: { kind: 'none' } }),
     ],
-    collections: [],
 });
 const names = (lines: Line[] = []) =>
     lines.map((line) => (line.line === 'row' ? `#${line.cheat}` : line.key));

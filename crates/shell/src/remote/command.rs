@@ -12,7 +12,6 @@ use model::{Cheat, Kind};
 
 use super::{Remote, State, views::listed_open};
 use crate::{
-    cheats::DEFAULT_ICON,
     run::RunId,
     ui::{
         key::{self, REMOTE_NOTE_CHANGED as CHANGED},
@@ -115,26 +114,14 @@ impl Remote {
                 let (game, _) = self.sheet(sheet, cx)?;
                 self.runs.update(cx, |runs, cx| runs.reset(&game, cx));
             }
-            Command::Collect { sheet, name } => {
+            Command::Activate { sheet, collection, on } => {
                 let (game, sheet) = self.sheet(sheet, cx)?;
-                if sheet.active() == 0 {
-                    return Err(key::REMOTE_NOTE_NOTHING_ON);
-                }
-                if name.trim().is_empty() {
-                    return Err(key::REMOTE_NOTE_NAME);
-                }
-                let look = (&*name, DEFAULT_ICON, self.trainers.read(cx).trainer_profile(&game).free_color());
-                let made = self.trainers.update(cx, |trainers, cx| trainers.collect(&game, look, Sheet::take_live, cx));
-                made.ok_or(key::REMOTE_NOTE_FULL)?;
-            }
-            Command::Apply { sheet, collection } => {
-                let (game, id) = self.collection(sheet, collection, cx)?;
+                self.trainers.read(cx).trainer_profile(&game).collection(collection).ok_or(CHANGED)?;
                 self.live(&game, cx)?;
-                self.runs.update(cx, |runs, cx| runs.toggle_collection(&game, id, cx));
-            }
-            Command::Forget { sheet, collection } => {
-                let (game, id) = self.collection(sheet, collection, cx)?;
-                self.trainers.update(cx, |trainers, cx| trainers.delete_collection(&game, id, cx));
+                // Already so: a second tap, or the desktop was first.
+                if sheet.activated().is_some_and(|active| active.collection == collection) != on {
+                    self.runs.update(cx, |runs, cx| runs.toggle_collection(&game, collection, cx));
+                }
             }
         }
         Ok(())
@@ -163,17 +150,6 @@ impl Remote {
         let (game, sheet) = self.sheet(sheet, cx)?;
         let index = cheat as usize;
         Ok((game, index, sheet.cheats().get(index).ok_or(CHANGED)?))
-    }
-
-    /// The open game and the id of its collection in the place `at`.
-    fn collection(&self, sheet: u32, at: u32, cx: &App) -> Result<(GameId, u32), Key> {
-        let (game, _) = self.sheet(sheet, cx)?;
-        // Deleting a collection shifts indices before the next view gets published.
-        if matches!(&self.state, State::On(on) if on.dirty.has(super::views::Dirty::TRAINER)) {
-            return Err(CHANGED);
-        }
-        let id = self.trainers.read(cx).trainer_profile(&game).collections.get(at as usize).ok_or(CHANGED)?.id;
-        Ok((game, id))
     }
 
     fn live(&self, game: &GameId, cx: &App) -> Result<RunId, Key> {

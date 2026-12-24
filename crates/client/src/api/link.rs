@@ -23,9 +23,9 @@ pub use maps::{MapDemand, Watch};
 const ASKS: usize = 64;
 /// Notes kept until their device reads them.
 const NOTES: usize = 16;
-/// Kept views, in the order a device needs them: Theme and Locale follow Hello, values name the sheet the trainer view
-/// brought.
-const KINDS: usize = 9;
+/// Kept views, in the order a device needs them: Theme and Locale follow Hello, values and collections name the sheet the
+/// trainer view brought.
+const KINDS: usize = 10;
 /// Cap on a serialized `Locale` frame so it stays well under `remote`'s 64 KB WebSocket limit.
 const LOCALE_LIMIT: usize = 32 * 1024;
 
@@ -183,10 +183,11 @@ impl Views {
             View::Locale { .. } => 2,
             View::Library { .. } => 3,
             View::Trainer { .. } => 4,
-            View::Values { .. } => 5,
-            View::Run { .. } => 6,
-            View::Maps { .. } => 7,
-            View::Engines { .. } => 8,
+            View::Collections { .. } => 5,
+            View::Values { .. } => 6,
+            View::Run { .. } => 7,
+            View::Maps { .. } => 8,
+            View::Engines { .. } => 9,
             View::MapState { .. } => return log::warn!("a map needs a watch: Views::map_state"),
             View::MapList { .. } | View::MapPlayer { .. } | View::MapResult { .. } => {
                 return log::warn!("a watch-specific view needs a watch");
@@ -361,7 +362,7 @@ mod tests {
         views.note(7, "before");
         let (_wake, mut seen) = server.feed().watch(7);
         views.publish(&run(1));
-        views.publish(&View::Trainer { sheet: 1, game: None, trainer: Sheet::None });
+        views.publish(&View::Trainer { sheet: 1, game: None, profile: None, trainer: Sheet::None });
         views.publish(&run(2));
         views.note(7, "refused");
         views.note(8, "other");

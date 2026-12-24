@@ -14,6 +14,8 @@ export type Run = Of<'run'>;
 
 export type Trainer = Of<'trainer'>;
 
+export type Collections = Of<'collections'>;
+
 /** `lost`: never opened, or the server is gone; retried either way. */
 export type Link = 'connecting' | 'open' | 'lost';
 
@@ -32,6 +34,7 @@ export type State = {
     locale: Of<'locale'> | null;
     games: Game[];
     trainer: Trainer | null;
+    collections: Collections | null;
     engines: Of<'engines'> | null;
     values: Values | null;
     run: Run | null;
@@ -50,6 +53,7 @@ export const initial: State = {
     locale: null,
     games: [],
     trainer: null,
+    collections: null,
     engines: null,
     values: null,
     run: null,
@@ -74,6 +78,8 @@ export function reduce(
             return { engines: view };
         case 'trainer':
             return { trainer: view };
+        case 'collections':
+            return { collections: view };
         case 'values':
             return { values: view };
         case 'run':
@@ -88,6 +94,11 @@ export function reduce(
 /** The shown trainer's values: none until a values view names its sheet. */
 export function valuesOf(state: State): Values | null {
     return state.values?.sheet === state.trainer?.sheet ? state.values : null;
+}
+
+/** Kept through a new sheet of the same trainer: its views come one by one. A command names the sheet they came with. */
+export function collectionsOf({ collections, trainer }: State): Collections | null {
+    return collections && collections.profile === trainer?.profile ? collections : null;
 }
 
 export function runOf({ run, trainer }: State): Run | null {

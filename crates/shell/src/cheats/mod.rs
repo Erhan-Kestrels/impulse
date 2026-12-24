@@ -33,7 +33,6 @@ use crate::{
     trainer::{TrainerEvent, Trainers},
     ui::{flash::flash, input::filter_with, key, redraw_on, text::Texts},
 };
-pub use collections::DEFAULT_ICON;
 use collections::{Chosen, form::Form};
 use printed::Printed;
 pub use printed::{kinds_of, section};
@@ -334,7 +333,7 @@ impl CheatList {
                 }
             }
             TrainerEvent::HotkeysSwitched(_) => {}
-            TrainerEvent::Changed(game) => {
+            TrainerEvent::Changed(game) | TrainerEvent::Collected(game) => {
                 if self.chosen_is_gone(cx) {
                     self.choose_collection(None, cx);
                 } else if self.edited(cx).is_some() {

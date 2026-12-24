@@ -112,8 +112,19 @@ fn views_and_commands_are_tagged_by_type() {
     assert_eq!(serde_json::to_value(PanelScript::Default).unwrap(), serde_json::json!("default"));
     let note = serde_json::to_value(View::Note { text: "no".into() }).unwrap();
     assert_eq!(note, serde_json::json!({ "type": "note", "text": "no" }));
-    let none = serde_json::to_value(View::Trainer { sheet: 2, game: None, trainer: Sheet::None }).unwrap();
-    assert_eq!(none, serde_json::json!({ "type": "trainer", "sheet": 2, "game": null, "trainer": { "state": "none" } }));
+    let none = serde_json::to_value(View::Trainer { sheet: 2, game: None, profile: None, trainer: Sheet::None }).unwrap();
+    assert_eq!(none, serde_json::json!({ "type": "trainer", "sheet": 2, "game": null, "profile": null, "trainer": { "state": "none" } }));
+    let boss = Collection { id: 7, name: "Boss".into(), icon: "skull".into(), color: 4, mods: vec![(1, Some(2.5)), (3, None)] };
+    let collections = serde_json::to_value(View::Collections { sheet: 2, profile: Some(0), collections: vec![boss] }).unwrap();
+    assert_eq!(
+        collections,
+        serde_json::json!({
+            "type": "collections", "sheet": 2, "profile": 0,
+            "collections": [{ "id": 7, "name": "Boss", "icon": "skull", "color": 4, "mods": [[1, 2.5], [3, null]] }]
+        })
+    );
+    let off: Command = serde_json::from_str(r#"{ "type": "activate", "sheet": 2, "collection": 7, "on": false }"#).unwrap();
+    assert_eq!(off, Command::Activate { sheet: 2, collection: 7, on: false });
     let set: Command = serde_json::from_str(r#"{ "type": "set", "sheet": 2, "cheat": 5, "value": 1.5 }"#).unwrap();
     assert_eq!(set, Command::Set { sheet: 2, cheat: 5, value: 1.5 });
     assert!(serde_json::from_str::<Command>(r#"{ "type": "format_disk" }"#).is_err());

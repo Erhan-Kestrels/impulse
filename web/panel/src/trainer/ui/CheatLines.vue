@@ -2,6 +2,7 @@
 import { TwCollapsible } from '@tweak/ui';
 import { computed } from 'vue';
 
+import type { Collection } from '@/api';
 import { useT } from '@/i18n/texts';
 import type { Ready, Values } from '@/session/state';
 import WindowList from '@/shared/WindowList.vue';
@@ -16,6 +17,9 @@ const props = defineProps<{
     sheet: number;
     values: Values | null;
     query: string;
+    /** Rows are left out: what is left stands open. */
+    filtered: boolean;
+    marks: ReadonlyMap<number, Collection[]>;
     online: boolean;
     live: boolean;
     folds: Record<string, boolean>;
@@ -26,7 +30,7 @@ const emit = defineEmits<{
     stage: [cheat: number, value: number | string | null | undefined];
 }>();
 const t = useT();
-const items = computed(() => displayed(props.column, props.folds, !!props.query));
+const items = computed(() => displayed(props.column, props.folds, props.filtered));
 const reports = computed(() => ({
     sent: new Map(props.values?.sent),
     refused: new Map(props.values?.refused),
@@ -37,11 +41,11 @@ const totals = computed(() => new Map(props.column.map((one) => [one.section.key
 function titleOf({ line }: Extract<LineItem, { kind: 'fold' }>) {
     if (line.line === 'group') return line.name;
     const count = line.cheats.length;
-    return props.query ? t('panel-section-unsupported-found', { count }) : t('panel-section-unsupported', { count, kinds: line.kinds });
+    return props.filtered ? t('panel-section-unsupported-found', { count }) : t('panel-section-unsupported', { count, kinds: line.kinds });
 }
 
 function canFocus(item: LineItem) {
-    if (item.kind !== 'row') return !props.query;
+    if (item.kind !== 'row') return !props.filtered;
     const row = props.ready.cheats[item.cheat]!;
     if (row.pinnable && props.online) return true;
     if (!enabled(row, item.cheat, props.live, props.values)) return false;
@@ -57,13 +61,13 @@ function canFocus(item: LineItem) {
             :shown="item.shown"
             :on="totals.get(item.shown.section.key)!"
             :open="item.open"
-            :disabled="query !== ''"
+            :disabled="filtered"
             @update:open="emit('fold', item.shown.section.key, $event)" />
         <TwCollapsible
             v-else-if="item.kind === 'fold'"
             :inline="item.line.line === 'unsupported'"
             :open="item.open"
-            :disabled="query !== ''"
+            :disabled="filtered"
             :title="titleOf(item)"
             :level="item.line.level"
             @update:open="emit('fold', item.line.key, $event)" />
@@ -75,6 +79,7 @@ function canFocus(item: LineItem) {
             :cheat="item.cheat"
             :sheet
             :level="item.level"
+            :collections="marks.get(item.cheat)"
             :values
             :reports
             :query

@@ -9,7 +9,7 @@ use client::{
 };
 use gpui_kit::Context;
 
-use super::Trainers;
+use super::{TrainerEvent, Trainers};
 
 /// A dragged value is written once it rests.
 const SETTLE: Duration = Duration::from_millis(400);
@@ -47,7 +47,8 @@ impl Trainers {
             cx.background_executor().timer(SETTLE).await;
             trainers.update(cx, |trainers, _| trainers.profiles.flush()).ok();
         });
-        self.changed(game, cx);
+        cx.emit(TrainerEvent::Collected(game.clone()));
+        cx.notify();
     }
 
     /// What it turned on in a run stays on.

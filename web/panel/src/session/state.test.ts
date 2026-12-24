@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { VERSION } from '@/api';
 
 import {
+    collectionsOf,
     enginesOf,
     initial,
     isLive,
@@ -28,7 +29,7 @@ const run: Run = {
 const shown: State = {
     ...initial,
     link: 'open',
-    trainer: { type: 'trainer', sheet: 2, game: 0, trainer: { state: 'pending' } },
+    trainer: { type: 'trainer', sheet: 2, game: 0, profile: 5, trainer: { state: 'pending' } },
     run,
 };
 /** The store's fold: each view's patch over the state. */
@@ -47,7 +48,7 @@ describe('the session state', () => {
                 values: [1],
                 reported: [],
                 can_reset: false,
-                can_collect: false,
+                collection: null,
                 waits: [true],
                 sent: [],
                 refused: [],
@@ -82,6 +83,12 @@ describe('the session state', () => {
         expect(isLive(next)).toBe(false);
         expect(isLive(apply(next, { ...run, sheet: 3, run: 5 }))).toBe(true);
         expect(isLive(apply(next, { ...run, sheet: 3, run: null, state: 'idle' }))).toBe(false);
+    });
+
+    it('keeps the collections through a new sheet, not for another trainer', () => {
+        const kept = apply(shown, { type: 'collections', sheet: 2, profile: 5, collections: [] });
+        expect(collectionsOf(apply(kept, { ...shown.trainer!, sheet: 3 }))?.sheet).toBe(2);
+        expect(collectionsOf(apply(kept, { ...shown.trainer!, profile: 6 }))).toBeNull();
     });
 
     it('is online only on a link whose app speaks this protocol', () => {

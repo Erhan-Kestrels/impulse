@@ -142,6 +142,7 @@ impl Remote {
                 }
                 TrainerEvent::Changed(game) if open(game) => Dirty::LIBRARY | Dirty::TRAINER,
                 TrainerEvent::Installed(_) | TrainerEvent::Changed(_) => Dirty::LIBRARY,
+                TrainerEvent::Collected(game) if open(game) => Dirty::COLLECTIONS,
                 TrainerEvent::Set { game, .. } | TrainerEvent::Sent { game, .. } if open(game) => Dirty::VALUES,
                 TrainerEvent::Rebound(game) if open(game) => Dirty::TRAINER,
                 _ => return,

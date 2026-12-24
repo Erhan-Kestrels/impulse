@@ -1,6 +1,7 @@
 //! The panel's views, made from the owners' state once per burst of changes; each goes out only when it changed.
 
 use std::{
+    collections::HashMap,
     mem,
     ops::BitOr,
     sync::Arc,
@@ -43,7 +44,8 @@ impl Dirty {
     /// The watches' own lists.
     pub const LISTS: Self = Self(128);
     pub const PLAYER: Self = Self(256);
-    pub const ALL: Self = Self(511);
+    pub const COLLECTIONS: Self = Self(512);
+    pub const ALL: Self = Self(1023);
 
     pub(super) fn has(self, other: Self) -> bool {
         self.0 & other.0 != 0
@@ -65,6 +67,7 @@ pub struct Shown {
     locale: Option<View>,
     library: Option<View>,
     trainer: Option<View>,
+    collections: Option<View>,
     values: Option<View>,
     run: Option<View>,
     engines: Option<View>,
@@ -195,6 +198,9 @@ impl Remote {
                 (lease, cx.subscribe(&readout, |remote, _, _: &ReadingsChanged, cx| remote.touch(Dirty::VALUES, cx)))
             });
         }
+        if dirty.has(Dirty::TRAINER | Dirty::RUN | Dirty::COLLECTIONS) {
+            send(&mut shown.collections, collections(shown.sheet, library, trainers, cx));
+        }
         if dirty.has(Dirty::TRAINER | Dirty::RUN | Dirty::VALUES) {
             let view = values(shown.sheet, library, trainers, runs, cx);
             send(&mut shown.values, view);
@@ -267,17 +273,41 @@ fn blocked(reason: Blocked) -> Key {
 /// The open game's trainer as the panel shows it.
 fn trainer(generation: u32, handles: &mut Handles, library: &Entity<Library>, trainers: &Entity<Trainers>, cx: &App) -> View {
     let Some(game) = listed_open(library.read(cx)) else {
-        return View::Trainer { sheet: generation, game: None, trainer: api::Sheet::None };
+        return View::Trainer { sheet: generation, game: None, profile: None, trainer: api::Sheet::None };
     };
     let trainers = trainers.read(cx);
     let sheet = match trainers.get(&game.id) {
-        Some(Load::Ready(sheet)) => ready(sheet, trainers.trainer_profile(&game.id).collections.iter(), cx),
+        Some(Load::Ready(sheet)) => ready(sheet, cx),
         Some(Load::Failed(failure)) => api::Sheet::Failed { why: failed(cx, key::CHEATS_FAILED_BODY, failure).to_string() },
         Some(Load::Pending) => api::Sheet::Pending,
         None if trainers.is_loading(&game.id) => api::Sheet::Pending,
         None => api::Sheet::None,
     };
-    View::Trainer { sheet: generation, game: Some(handles.of(&game.id)), trainer: sheet }
+    let profile = trainers.sheet(&game.id).map(profile_of);
+    View::Trainer { sheet: generation, game: Some(handles.of(&game.id)), profile, trainer: sheet }
+}
+
+/// The same after a restart of the app: a page left open keeps a choice for it.
+fn profile_of(sheet: &Sheet) -> u32 {
+    gpui_kit::hash(&sheet.trainer) as u32
+}
+
+fn collections(generation: u32, library: &Entity<Library>, trainers: &Entity<Trainers>, cx: &App) -> View {
+    let trainers = trainers.read(cx);
+    let open = listed_open(library.read(cx)).and_then(|game| Some((trainers.trainer_profile(&game.id), trainers.sheet(&game.id)?)));
+    let Some((profile, sheet)) = open else {
+        return View::Collections { sheet: generation, profile: None, collections: vec![] };
+    };
+    let places = if profile.collections.is_empty() { HashMap::new() } else { sheet.places() };
+    let collections = profile.collections.iter().map(|kept| Collection {
+        id: kept.id,
+        name: kept.name.clone(),
+        icon: kept.icon.clone(),
+        color: kept.color,
+        mods: kept.members().filter_map(|id| Some((*places.get(id)? as u32, kept.mods.get(id).copied()))).collect(),
+    });
+    let collections = collections.collect();
+    View::Collections { sheet: generation, profile: Some(profile_of(sheet)), collections }
 }
 
 /// The open game while it is listed: a catalog game the desktop browses is not the panel's.
@@ -285,7 +315,7 @@ pub(super) fn listed_open(library: &Library) -> Option<&Arc<client::library::Gam
     library.open_id().and_then(|id| library.game(id))
 }
 
-fn ready<'a>(sheet: &Sheet, collections: impl Iterator<Item = &'a client::profile::Collection>, cx: &App) -> api::Sheet {
+fn ready(sheet: &Sheet, cx: &App) -> api::Sheet {
     let worded = |said: Option<&model::Text>| said.map(|said| text(cx, said).to_string());
     let index = |at: usize| at as u32;
     let cheats: Vec<CheatRow> = (sheet.cheats().iter().enumerate())
@@ -323,8 +353,7 @@ fn ready<'a>(sheet: &Sheet, collections: impl Iterator<Item = &'a client::profil
         };
         sections.last_mut().expect("a line is in a section").lines.push(line);
     }
-    let collections = collections.map(|kept| Collection { name: kept.name.clone(), icon: kept.icon.clone() });
-    api::Sheet::Ready { sections, cheats, collections: collections.collect() }
+    api::Sheet::Ready { sections, cheats }
 }
 
 /// The open game's values, the run's one-time writes taken and its refusals.
@@ -339,17 +368,17 @@ fn values(sheet: u32, library: &Entity<Library>, trainers: &Entity<Trainers>, ru
             refused: vec![],
             reported: vec![],
             can_reset: false,
-            can_collect: false,
+            collection: None,
         };
     };
     let readout = runs.read(cx).readout(game, cx).map(|r| r.read(cx));
     let values = open.values.clone();
     let mut waits = Vec::with_capacity(values.len());
     let (mut sent, mut reported) = (Vec::new(), Vec::new());
-    let mut can_collect = false;
+    let mut active = false;
     for at in 0..values.len() {
         waits.push(open.waits(at));
-        can_collect |= open.is_live(at);
+        active |= open.is_live(at);
         if let Some(value) = open.sent(at) {
             sent.push((at as u32, value));
         }
@@ -360,7 +389,8 @@ fn values(sheet: u32, library: &Entity<Library>, trainers: &Entity<Trainers>, ru
     let mut refused: Vec<(u32, String)> =
         (runs.read(cx).refusals(game, cx).into_iter().flatten()).map(|(&at, failure)| (at as u32, why(cx, failure).to_string())).collect();
     refused.sort_unstable_by_key(|(at, _)| *at);
-    View::Values { sheet, values, waits, sent, refused, reported, can_reset: can_collect && open.can_reset(), can_collect }
+    let collection = open.activated().filter(|_| runs.read(cx).is_live(game, cx)).map(|active| active.collection);
+    View::Values { sheet, values, waits, sent, refused, reported, can_reset: active && open.can_reset(), collection }
 }
 
 fn engines(sheet: u32, handles: &mut Handles, library: &Library, runs: &Runs, cx: &App) -> View {
@@ -436,7 +466,7 @@ mod tests {
             since: Some(since),
         };
         let mut shown = Shown {
-            trainer: Some(View::Trainer { sheet: 4, game: Some(1), trainer: client::api::Sheet::None }),
+            trainer: Some(View::Trainer { sheet: 4, game: Some(1), profile: None, trainer: client::api::Sheet::None }),
             sheet: 4,
             owner: Some(owner(1)),
             ..Shown::default()

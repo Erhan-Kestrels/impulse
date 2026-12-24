@@ -9,7 +9,7 @@ import GameHeader from '@/library/ui/GameHeader.vue';
 import LibraryDrawer from '@/library/ui/LibraryDrawer.vue';
 import LibrarySidebar from '@/library/ui/LibrarySidebar.vue';
 import MapScreen from '@/map/MapScreen.vue';
-import { enginesOf, isLive, isOnline, runOf, valuesOf } from '@/session/state';
+import { collectionsOf, enginesOf, isLive, isOnline, runOf, valuesOf } from '@/session/state';
 import { useSession } from '@/session/store';
 import { useDialogs } from '@/shared/dialogs';
 import { keepAwake, paintBars } from '@/shared/shell';
@@ -55,6 +55,7 @@ const library = model('library');
 const game = computed(() => state.games.find((one) => one.game === state.trainer?.game) ?? null);
 const blocked = computed(() => why(state, game.value));
 const values = computed(() => valuesOf(state));
+const collections = computed(() => collectionsOf(state));
 const online = computed(() => isOnline(state));
 // A link the page had and lost: the mods wait for it, the page keeps what it showed.
 const lost = computed(() => state.hello !== null && state.link !== 'open');
@@ -96,8 +97,9 @@ watch([game, blocked], () => {
                     </GameHeader>
                     <EngineTabs v-if="engines && engines.tabs.length > 1" :engines :online />
                     <TrainerSheet
-                        :key="state.trainer.sheet"
+                        :key="`${state.trainer.game}:${state.trainer.profile}`"
                         :trainer="state.trainer"
+                        :collections
                         :values
                         :online
                         :live="isLive(state)" />

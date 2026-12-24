@@ -49,6 +49,8 @@ pub enum TrainerEvent {
         index: usize,
         value: f64,
     },
+    /// A collection was edited: apart, as a dragged value does it on every move.
+    Collected(GameId),
     /// Anything else of the game's trainer that shows: its load, pins, collections, star, values at rest.
     Changed(GameId),
 }

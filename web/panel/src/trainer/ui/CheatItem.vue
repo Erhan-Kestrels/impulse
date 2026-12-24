@@ -2,7 +2,7 @@
 import { TwBadge, TwButton, TwCallout, TwIcon, TwKbd, TwListRow } from '@tweak/ui';
 import { computed } from 'vue';
 
-import type { CheatRow, Control } from '@/api';
+import type { CheatRow, Collection, Control } from '@/api';
 import { useLanguage, useT } from '@/i18n/texts';
 import type { Values } from '@/session/state';
 import { send } from '@/session/store';
@@ -12,15 +12,17 @@ import { useWide } from '@/shared/wide';
 
 import CheatControl from '../controls/CheatControl.vue';
 import { currentValue, enabled, interactive, isStaged } from '../model/sections';
+import CollectionMarks from './CollectionMarks.vue';
 
-/** A cheat: its name, then its keys (wide only: a phone is not where they are pressed), pin and a toggle or a
- *  button; a wider control goes under it, then its actions as buttons. `cheat` indexes the sheet's rows `cheats`;
+/** A cheat: its name, then its collections, keys (wide only: a phone is not where they are pressed), pin and a toggle
+ *  or a button; a wider control goes under it, then its actions as buttons. `cheat` indexes the sheet's rows `cheats`;
  *  `level`: the groups it is in. */
 const props = defineProps<{
     cheat: number;
     cheats: CheatRow[];
     sheet: number;
     level: number;
+    collections: Collection[] | undefined;
     values: Values | null;
     reports: {
         sent: ReadonlyMap<number, number>;
@@ -102,6 +104,7 @@ const game = computed(() => (row.value.control.kind === 'number' ? format(report
         <template #actions>
             <span v-if="game !== null" class="type-meta whitespace-nowrap tabular-nums text-fg-3">{{ t('panel-cheat-game', { value: game }) }}</span>
             <span v-if="sent !== null" class="type-meta whitespace-nowrap tabular-nums text-fg-3">{{ t('panel-cheat-sent', { value: sent }) }}</span>
+            <CollectionMarks v-if="collections" :collections />
             <template v-if="wide && row.keys.length">
                 <span class="sr-only">{{ t('panel-cheat-keys', { keys: row.keys.join(', ') }) }}</span>
                 <TwKbd v-for="key in row.keys" :key="key" :label="key" aria-hidden="true" />

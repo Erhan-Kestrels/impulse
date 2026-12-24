@@ -12,7 +12,7 @@ pub mod map;
 pub use link::{Ask, Feed, MapDemand, Seen, ServerSide, Views, Watch, coalesce, link};
 
 /// Bumped with any change of a view's or a command's shape.
-pub const VERSION: u32 = 14;
+pub const VERSION: u32 = 15;
 
 /// A face from this app's theme, identified only within the running app.
 #[derive(Serialize, Clone, PartialEq, Eq, Debug)]
@@ -68,19 +68,27 @@ pub enum View {
         tabs: Vec<EngineTab>,
         chosen: u32,
     },
-    /// A handle for the exact sheet and attempt, renewed even on a restart of identical content.
+    /// A handle for the exact sheet and attempt, renewed even on a restart of identical content. `profile` stays with the
+    /// trainer: what a page keeps for it (a filter, folds) goes by that.
     Trainer {
         sheet: u32,
         game: Option<u32>,
+        profile: Option<u32>,
         trainer: Sheet,
     },
-    /// Requested values by row. Game reports never make a row active for reset or collections.
+    /// The collections of the trainer `profile` names. Apart from its sheet: an edit on the desktop renews no sheet.
+    Collections {
+        sheet: u32,
+        profile: Option<u32>,
+        collections: Vec<Collection>,
+    },
+    /// Requested values by row, and the collection that is on. Game reports never make a row active for reset.
     Values {
         sheet: u32,
         values: Vec<f64>,
         reported: Vec<(u32, f64)>,
         can_reset: bool,
-        can_collect: bool,
+        collection: Option<u32>,
         waits: Vec<bool>,
         sent: Vec<(u32, f64)>,
         refused: Vec<(u32, String)>,
@@ -176,7 +184,6 @@ pub enum Sheet {
     Ready {
         sections: Vec<Section>,
         cheats: Vec<CheatRow>,
-        collections: Vec<Collection>,
     },
 }
 
@@ -298,8 +305,13 @@ impl Control {
 #[derive(Serialize, Clone, PartialEq, Debug)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 pub struct Collection {
+    pub id: u32,
     pub name: String,
     pub icon: String,
+    /// A place in the theme's hues.
+    pub color: u8,
+    /// Its members by cheat, with the value turning it on sets; without one it is only shown.
+    pub mods: Vec<(u32, Option<f64>)>,
 }
 
 #[derive(Serialize, Clone, Copy, PartialEq, Debug)]
@@ -387,17 +399,11 @@ pub enum Command {
     Reset {
         sheet: u32,
     },
-    Collect {
-        sheet: u32,
-        name: String,
-    },
-    Apply {
+    /// Turns a collection on in place of the one that is on, or off.
+    Activate {
         sheet: u32,
         collection: u32,
-    },
-    Forget {
-        sheet: u32,
-        collection: u32,
+        on: bool,
     },
 }
 

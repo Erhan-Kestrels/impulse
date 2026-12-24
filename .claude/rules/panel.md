@@ -15,6 +15,7 @@ The remote panel: a Vue page `remote` embeds from `web/panel/dist`, on tweak-ui'
 - Controls are the kit's; a missing look is a kit prop, never a dressed `div` or a raw `button`. A dialog is `TwModal`; lists and pin sheets use `TwDrawer`. A pin leaves the map interactive.
 - No browser storage: the page comes with the theme on its root (`remote`). Favorites, pins, collections and RESET are commands; the app owns them.
 - Commands go only over an open link to an app of this protocol: the link opens with its socket's hello, and `send` drops the rest; one on a trainer names the sheet of the view it acts on, and values show only for the view they name. Controls act only while `isLive`; a child's only once its values say it does not wait.
+- What the page keeps for a trainer (the chosen collection, the search, folds) goes by its game and `profile`, never by the sheet: a pin or a start renews the sheet.
 - Trainer commands must match the published sheet and run, even across a restart with identical content. A game can be live while its selected tab is idle.
 - A map screen owns one watch. A background tab keeps a ready scene and its watch, never the player lease. `pagehide` and socket loss keep only the intent. Every `maps` renews a retained watch, even for the same game: a socket gets only the newest view. Found travels with the shared map state.
 - Only a pin's `description_html` may render as HTML. The PC formats Markdown without raw HTML, link destinations or image sources.
@@ -38,6 +39,7 @@ The remote panel: a Vue page `remote` embeds from `web/panel/dist`, on tweak-ui'
 
 ## Decisions
 - Two layouts by `useWide` (900 px): the phone's (bottom bar, library drawer, one column, no hotkey caps: the keys are pressed elsewhere) and the wide one (library sidebar, cards, two columns from 1280 px).
+- A phone filters by a collection and turns it on or off; the PC makes, changes and deletes them. They are a view of their own, so an edit on the PC renews no sheet and drops no draft.
 - `pnpm dev` plays the app (`/?demo`) and answers commands locally. Fixtures and their generators live in `demo/`, outside `src/`.
 - A closed map stays mounted, hidden and inert behind the trainer with its watch, until the block or the game changes. Reopening a large scene reads nothing.
 - The marker artwork and geometry come from the desktop (`IMPULSE_BLESS=1 cargo test -p shell panel_marker_art`); Canvas and SVG drawing stay platform-specific.

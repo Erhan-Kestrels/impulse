@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 
 import type { CheatRow, Line } from '@/api';
-import type { Trainer, Values } from '@/session/state';
+import type { Collections, Trainer, Values } from '@/session/state';
 import { send } from '@/session/store';
 
 import TrainerSheet from './TrainerSheet.vue';
@@ -49,11 +49,11 @@ it('retains an offscreen draft only for the same sheet and original value', asyn
     const trainer: Trainer = {
         type: 'trainer',
         game: 1,
+        profile: 0,
         sheet: 42,
         trainer: {
             state: 'ready',
             cheats,
-            collections: [],
             sections: [{ name: 'Group', key: 'group', pinned: false, lines }],
         },
     };
@@ -63,14 +63,14 @@ it('retains an offscreen draft only for the same sheet and original value', asyn
         values: cheats.map(() => 0),
         reported: [],
         can_reset: false,
-        can_collect: false,
+        collection: null,
         waits: [],
         sent: [],
         refused: [],
     };
     const view = mount(TrainerSheet, {
         attachTo: host,
-        props: { trainer, values, live: true, online: true },
+        props: { trainer, collections: null, values, live: true, online: true },
     });
     const jump = async (index: number) => {
         host.scrollTop = index * 64;
@@ -175,11 +175,11 @@ it('shows the game beside a number, a readout by option, and sends nothing for r
     const trainer: Trainer = {
         type: 'trainer',
         game: 1,
+        profile: 0,
         sheet: 7,
         trainer: {
             state: 'ready',
             cheats,
-            collections: [],
             sections: [
                 {
                     name: 'All',
@@ -201,13 +201,15 @@ it('shows the game beside a number, a readout by option, and sends nothing for r
             [3, 1],
         ],
         can_reset: false,
-        can_collect: false,
+        collection: null,
         waits: [false, false, false, false],
         sent: [],
         refused: [[3, 'moved']],
     };
     vi.mocked(send).mockClear();
-    const view = mount(TrainerSheet, { props: { trainer, values, live: true, online: true } });
+    const view = mount(TrainerSheet, {
+        props: { trainer, collections: null, values, live: true, online: true },
+    });
     await nextTick();
     expect(view.text()).toContain('Game 40');
     expect(view.get('[data-row="2"]').text()).toContain('Weather');
@@ -219,22 +221,117 @@ it('shows the game beside a number, a readout by option, and sends nothing for r
     );
     const reset = view.findAll('button').find((button) => button.text() === 'Reset')!;
     expect(reset.attributes('disabled')).toBeDefined();
-    const collect = view.findAll('button').find((button) => button.text() === 'Collection')!;
-    expect(collect.attributes('disabled')).toBeDefined();
-    await view.setProps({ values: { ...values, can_collect: true } });
-    expect(reset.attributes('disabled')).toBeDefined();
-    expect(collect.attributes('disabled')).toBeUndefined();
     await view.setProps({
         values: {
             ...values,
             values: [0, 0, 0, 1],
             reported: [[3, 0]],
             can_reset: true,
-            can_collect: true,
         },
     });
     expect(view.get('[data-row="4"] [role="switch"]').attributes('aria-checked')).toBe('false');
     expect(reset.attributes('disabled')).toBeUndefined();
     expect(send).not.toHaveBeenCalled();
+    view.unmount();
+});
+
+it('filters by a collection, turns it on by id and stays on it through a new sheet', async () => {
+    const row = (name: string, more: Partial<CheatRow> = {}): CheatRow => ({
+        name,
+        description: null,
+        instructions: null,
+        keys: [],
+        label: null,
+        actions: [],
+        parent: null,
+        depth: 0,
+        pinned: false,
+        pinnable: true,
+        control: { kind: 'toggle' },
+        ...more,
+    });
+    // Freeze is an action on Gold's row.
+    const cheats = [
+        row('Armor'),
+        row('Speed'),
+        row('Gold', { actions: [3] }),
+        row('Gold freeze', { label: 'Freeze' }),
+    ];
+    const lines = [0, 1, 2].map((cheat): Line => ({ line: 'row', cheat, level: 0 }));
+    const sections = [{ name: 'All', key: 'all', pinned: false, lines }];
+    const trainer: Trainer = {
+        type: 'trainer',
+        game: 1,
+        profile: 0,
+        sheet: 7,
+        trainer: { state: 'ready', cheats, sections },
+    };
+    const mark = { icon: 'gem', color: 0 };
+    const collections: Collections = {
+        type: 'collections',
+        sheet: 7,
+        profile: 0,
+        collections: [
+            {
+                ...mark,
+                id: 4,
+                name: 'Boss',
+                mods: [
+                    [0, 1],
+                    [3, 1],
+                ],
+            },
+            { ...mark, id: 9, name: 'Farm', mods: [[2, null]] },
+        ],
+    };
+    const values: Values = {
+        type: 'values',
+        sheet: 7,
+        values: [0, 0, 0, 0],
+        reported: [],
+        can_reset: false,
+        collection: null,
+        waits: [false, false, false, false],
+        sent: [],
+        refused: [],
+    };
+    vi.mocked(send).mockClear();
+    const view = mount(TrainerSheet, {
+        props: { trainer, collections, values, live: false, online: true },
+    });
+    const button = (name: string) => view.findAll('button').find((one) => one.text() === name)!;
+    const marks = () => view.findAll('[role="img"]').map((one) => one.attributes('title'));
+    const names = () => ['Armor', 'Speed', 'Gold'].filter((name) => view.text().includes(name));
+    await nextTick();
+    expect(marks()).toEqual(['Boss', 'Boss, Farm']);
+
+    await button('Boss').trigger('click');
+    expect(names()).toEqual(['Armor', 'Gold']);
+    expect(marks()).toEqual(['Farm']);
+    // At rest: what it would set.
+    expect(view.get('[role="switch"]').attributes('aria-checked')).toBe('true');
+    expect(button('Activate').attributes('disabled')).toBeDefined();
+    expect(send).not.toHaveBeenCalled();
+
+    await view.setProps({ live: true, trainer: { ...trainer, sheet: 8 } });
+    await view.setProps({
+        collections: { ...collections, sheet: 8 },
+        values: { ...values, sheet: 8 },
+    });
+    expect(names()).toEqual(['Armor', 'Gold']);
+    expect(view.get('[role="switch"]').attributes('aria-checked')).toBe('false');
+    await button('Activate').trigger('click');
+    expect(send).toHaveBeenLastCalledWith({ type: 'activate', sheet: 8, collection: 4, on: true });
+    await view.setProps({ values: { ...values, sheet: 8, collection: 4 } });
+    await button('Turn off').trigger('click');
+    expect(send).toHaveBeenLastCalledWith({ type: 'activate', sheet: 8, collection: 4, on: false });
+
+    await button('Farm').trigger('click');
+    expect(names()).toEqual(['Gold']);
+    expect(button('Activate').attributes('disabled')).toBeDefined();
+    // Deleted on the PC: the whole list is back.
+    const left = collections.collections.slice(0, 1);
+    await view.setProps({ collections: { ...collections, sheet: 8, collections: left } });
+    expect(names()).toEqual(['Armor', 'Speed', 'Gold']);
     view.unmount();
 });

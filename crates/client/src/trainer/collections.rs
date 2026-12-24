@@ -53,13 +53,18 @@ impl Sheet {
         self.active.take_if(|active| off && active.mods.remove(id) && active.mods.is_empty());
     }
 
+    /// The cheats by id.
+    pub fn places(&self) -> HashMap<&str, usize> {
+        self.cheats.iter().enumerate().map(|(i, cheat)| (cheat.id.as_str(), i)).collect()
+    }
+
     /// The collections each row is in, itself or by an action on it, in their order; a row in none is left out.
     pub fn memberships(&self, collections: &[Collection]) -> HashMap<usize, Vec<u32>> {
         let mut rows: HashMap<usize, Vec<u32>> = HashMap::new();
         if collections.is_empty() {
             return rows;
         }
-        let at: HashMap<&str, usize> = self.cheats.iter().enumerate().map(|(i, cheat)| (cheat.id.as_str(), i)).collect();
+        let at = self.places();
         for collection in collections {
             for &index in collection.members().filter_map(|id| at.get(id)) {
                 let of = rows.entry(self.outline.host(index)).or_default();

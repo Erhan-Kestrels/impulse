@@ -1,24 +1,25 @@
 <script setup lang="ts">
-import { TwButton, TwCallout, TwChipRow, TwEmpty, TwIconTile, TwInput, TwSpinner } from '@tweak/ui';
+import { TwButton, TwCallout, TwEmpty, TwIconTile, TwInput, TwSpinner } from '@tweak/ui';
 import { computed, reactive, ref, watch } from 'vue';
 
 import { useT } from '@/i18n/texts';
-import { countMods, type Trainer, type Values } from '@/session/state';
+import { type Collections, countMods, type Trainer, type Values } from '@/session/state';
 import { send } from '@/session/store';
 import ConfirmDialog from '@/shared/ConfirmDialog.vue';
 import { useDialogs } from '@/shared/dialogs';
 import { useTwoColumns, useWide } from '@/shared/wide';
 
-import { glyphOf } from '../model/collections';
+import { hostsOf, marksOf, rowsOf } from '../model/collections';
 import { countRefused } from '../model/refused';
 import { columns, countShown, enabled, shownSections } from '../model/sections';
 import CheatLines from './CheatLines.vue';
-import CollectDialog from './CollectDialog.vue';
-import CollectionsDialog from './CollectionsDialog.vue';
+import CollectionChips from './CollectionChips.vue';
+import CollectionStrip from './CollectionStrip.vue';
 
 /** The open game's trainer: collections, search and Reset over its sections. */
 const props = defineProps<{
     trainer: Trainer;
+    collections: Collections | null;
     values: Values | null;
     online: boolean;
     live: boolean;
@@ -28,9 +29,18 @@ const t = useT();
 const query = ref('');
 // Device-local: what the user opened or closed, by fold key; lost with the page.
 const folds = reactive<Record<string, boolean>>({});
-// A search holds every fold open: its updates are not the user's.
+// Device-local too: the collection the list is filtered by.
+const chosen = ref<number | null>(null);
+const collections = computed(() => props.collections?.collections ?? []);
+const collection = computed(() => collections.value.find(({ id }) => id === chosen.value) ?? null);
+// Deleted on the PC: another may take its id.
+watch(collection, (found) => {
+    if (!found) chosen.value = null;
+});
+const filtered = computed(() => query.value.trim() !== '' || collection.value !== null);
+// A filter holds every fold open: its updates are not the user's.
 function fold(key: string, open: boolean): void {
-    if (query.value.trim() === '') folds[key] = open;
+    if (!filtered.value) folds[key] = open;
 }
 // The sheet Reset was asked over: if it changed since, the app refuses it.
 const asked = ref(props.trainer.sheet);
@@ -38,8 +48,8 @@ function askReset(): void {
     asked.value = props.trainer.sheet;
     dialog.value = 'reset';
 }
-const { open: dialog, model } = useDialogs<'collections' | 'collect' | 'reset'>();
-const [collections, collect, reset] = [model('collections'), model('collect'), model('reset')];
+const { open: dialog, model } = useDialogs<'reset'>();
+const reset = model('reset');
 // Reset off a live run forgets the kept values instead: the question goes with the run.
 watch(
     () => props.live,
@@ -68,7 +78,23 @@ watch([() => props.trainer.sheet, () => props.values, () => props.live], ([sheet
         if (!row || !kept || !enabled(row, cheat, live, values)) drafts.delete(cheat);
     }
 });
-const shown = computed(() => (ready.value ? shownSections(ready.value, query.value.trim()) : []));
+const hosts = computed(() => (ready.value ? hostsOf(ready.value) : new Map<number, number>()));
+const shown = computed(() => {
+    const within = collection.value ? rowsOf(hosts.value, collection.value) : undefined;
+    return ready.value ? shownSections(ready.value, query.value.trim(), within) : [];
+});
+// Every row shown is in the chosen one: its own mark would tell nothing.
+const marks = computed(() => marksOf(hosts.value, collections.value.filter((one) => one !== collection.value)));
+// At rest a collection's rows show what it would set.
+const shownValues = computed(() => {
+    if (props.live || !props.values || !collection.value) return props.values;
+    const kept = new Map(collection.value.mods);
+    return { ...props.values, values: props.values.values.map((value, cheat) => kept.get(cheat) ?? value) };
+});
+function activate(on: boolean): void {
+    if (props.collections && collection.value)
+        send({ type: 'activate', sheet: props.collections.sheet, collection: collection.value.id, on });
+}
 const matches = computed(() => countShown(shown.value));
 const refused = computed(() => (ready.value ? countRefused(ready.value, props.values) : 0));
 const wide = useWide();
@@ -76,15 +102,7 @@ const two = useTwoColumns();
 // Stack the same two lists on narrow screens so resizing never moves a focused editor between parents.
 const sides = computed(() => columns(shown.value).filter((side) => side.length > 0));
 // Search leads a wide sheet, the collections a phone's; the DOM order follows, so focus does too.
-const rows = computed(() => (wide.value ? (['search', 'actions'] as const) : (['actions', 'search'] as const)));
-// Stays put on a wide sheet; scrolls with the collections on a phone's, where the row is short.
-const collectButton = computed(() => ({
-    variant: 'outline' as const,
-    icon: 'icon-[lucide--plus]',
-    label: t('panel-actions-collect'),
-    disabled: !props.online || !props.live || !props.values?.can_collect,
-    'aria-haspopup': 'dialog' as const,
-}));
+const rows = computed(() => (wide.value ? (['search', 'collections'] as const) : (['collections', 'search'] as const)));
 </script>
 
 <template>
@@ -104,7 +122,7 @@ const collectButton = computed(() => ({
         :title="t('panel-sheet-failed')"
         :description="trainer.trainer.why" />
     <div v-else-if="ready" class="flex flex-col pb-u-6">
-        <div v-if="refused > 0" :class="wide ? 'px-u-6 pt-u-4' : 'px-u-4 pt-u-3'">
+        <div v-if="refused > 0" :class="wide ? 'px-u-6 pb-u-4' : 'px-u-4 pt-u-3'">
             <TwCallout
                 tone="warning"
                 icon="icon-[lucide--triangle-alert]"
@@ -112,13 +130,8 @@ const collectButton = computed(() => ({
                 :description="t('panel-sheet-refused-body')" />
         </div>
         <div class="flex flex-col gap-u-3" :class="wide ? 'pb-u-4' : 'py-u-3'">
-            <!-- The layers button stays put, the collections scroll. -->
-            <div
-                v-for="row in rows"
-                :key="row"
-                class="flex items-center gap-u-2"
-                :class="row === 'search' ? (wide ? 'px-u-6' : 'px-u-4') : wide ? 'pl-u-6 pr-u-2' : 'pl-u-4'">
-                <template v-if="row === 'search'">
+            <template v-for="row in rows" :key="row">
+                <div v-if="row === 'search'" class="flex items-center gap-u-2" :class="wide ? 'px-u-6' : 'px-u-4'">
                     <TwInput
                         v-model="query"
                         type="search"
@@ -130,7 +143,7 @@ const collectButton = computed(() => ({
                         <template #leading><span class="font-bold text-accent-ink" aria-hidden="true">/</span></template>
                         <template #trailing>
                             <span class="type-meta whitespace-nowrap tabular-nums" aria-live="polite">
-                                {{ query.trim() ? t('panel-sheet-matches', { count: matches }) : t('panel-section-mods', { count: mods }) }}
+                                {{ query.trim() ? t('panel-sheet-matches', { count: matches }) : t('panel-section-mods', { count: collection ? matches : mods }) }}
                             </span>
                         </template>
                     </TwInput>
@@ -143,36 +156,23 @@ const collectButton = computed(() => ({
                         :disabled="!online || !live || !values?.can_reset"
                         aria-haspopup="dialog"
                         @click="askReset" />
-                </template>
-                <template v-else>
-                    <TwButton
-                        variant="outline"
-                        square
-                        icon="icon-[lucide--layers]"
-                        :aria-label="t('panel-collections-title')"
-                        aria-haspopup="dialog"
-                        @click="dialog = 'collections'" />
-                    <TwButton v-if="wide" v-bind="collectButton" @click="dialog = 'collect'" />
-                    <TwChipRow v-if="!wide || ready.collections.length" class="min-w-0 flex-1">
-                        <TwButton v-if="!wide" v-bind="collectButton" @click="dialog = 'collect'" />
-                        <TwButton
-                            v-for="(collection, index) in ready.collections"
-                            :key="index"
-                            variant="soft"
-                            :icon="glyphOf(collection.icon)"
-                            :label="collection.name"
-                            truncate
-                            class="max-w-42"
-                            :disabled="!live"
-                            @click="send({ type: 'apply', sheet: trainer.sheet, collection: index })" />
-                    </TwChipRow>
-                </template>
-            </div>
+                </div>
+                <CollectionChips
+                    v-else-if="collections.length"
+                    v-model="chosen"
+                    :collections
+                    :on="values?.collection ?? null"
+                    :class="wide && 'px-u-6!'" />
+            </template>
         </div>
         <div v-if="!live" :class="wide ? 'px-u-6 pb-u-4' : 'px-u-4 pb-u-3'">
             <TwCallout icon="icon-[lucide--lock]" :description="t('panel-sheet-start-first')" />
         </div>
+        <div v-if="collection" :class="wide && 'px-u-6 pb-u-4'">
+            <CollectionStrip :collection :on="values?.collection === collection.id" :live :class="wide && 'rounded-lg'" @activate="activate" />
+        </div>
         <TwEmpty v-if="shown.length === 0 && query.trim()" :title="t('panel-sheet-no-match', { query: query.trim() })" />
+        <TwEmpty v-else-if="shown.length === 0 && collection" :title="t('panel-collections-empty')" />
         <div :class="two ? 'grid grid-cols-2 items-start gap-u-4 px-u-6' : wide ? 'tw-panel mx-u-6 overflow-hidden rounded-lg' : 'border-t border-panel-stroke'">
             <div
                 v-for="(column, index) in sides"
@@ -183,8 +183,10 @@ const collectButton = computed(() => ({
                     :drafts
                     :ready
                     :sheet="trainer.sheet"
-                    :values
+                    :values="shownValues"
                     :query="query.trim()"
+                    :filtered
+                    :marks
                     :online
                     :live
                     :folds
@@ -192,15 +194,6 @@ const collectButton = computed(() => ({
                     @fold="fold" />
             </div>
         </div>
-        <CollectionsDialog
-            v-model:open="collections"
-            :collections="ready.collections"
-            :sheet="trainer.sheet"
-            :online
-            :live
-            :can-collect="!collectButton.disabled"
-            @collect="dialog = 'collect'" />
-        <CollectDialog v-model:open="collect" :sheet="trainer.sheet" :online="!collectButton.disabled" />
         <ConfirmDialog
             v-model:open="reset"
             :title="t('panel-reset-title')"

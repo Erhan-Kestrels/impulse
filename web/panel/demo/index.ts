@@ -1,4 +1,4 @@
-import type { CheatRow, Command, Game, Line, PanelScript, Section } from '@/api';
+import type { CheatRow, Collection, Command, Game, Line, PanelScript, Section } from '@/api';
 import { VERSION } from '@/api';
 import { demoMaps } from '@/session/map';
 import type { Ready } from '@/session/state';
@@ -150,11 +150,45 @@ let ready: Ready = {
     state: 'ready',
     sections: [],
     cheats,
-    collections: [
-        { name: 'Explore', icon: 'rocket' },
-        { name: 'Boss fights', icon: 'skull' },
-    ],
 };
+const collections: Collection[] = [
+    {
+        id: 1,
+        name: 'Explore',
+        icon: 'rocket',
+        color: 6,
+        mods: [
+            [1, 1],
+            [2, 2.5],
+            [3, 1],
+            [4, 4],
+        ],
+    },
+    {
+        id: 2,
+        name: 'Boss fights',
+        icon: 'skull',
+        color: 0,
+        mods: [
+            [0, 1],
+            [1, 1],
+            [9, 1],
+        ],
+    },
+    { id: 3, name: 'Money', icon: 'coins', color: 2, mods: [[9, 1]] },
+    {
+        id: 4,
+        name: 'Always',
+        icon: 'shield',
+        color: 4,
+        mods: [
+            [1, 1],
+            [5, null],
+        ],
+    },
+    { id: 5, name: 'Later', icon: 'gem', color: 8, mods: [] },
+];
+let activated: number | null = null;
 let values = [1, 0, 1.5, 0, 2, 0, 2, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0];
 const defaults = new Map<number, number>([
     [0, 0],
@@ -269,7 +303,7 @@ function sendValues(): void {
         values,
         reported: byIndex(reported),
         can_reset: active,
-        can_collect: active,
+        collection: activated,
         waits: cheats.map(({ parent }) => parent !== null && !values[parent]),
         sent: byIndex(sent),
         refused: byIndex(refused),
@@ -282,7 +316,14 @@ function sendTrainer(): void {
     const trainer = game === 0 ? sectioned() : ({ state: 'none' } as const);
     for (const one of games) one.live = one.game === 0 && runs.live;
     library();
-    receive({ type: 'trainer', sheet, game, trainer });
+    const profile = game === 0 ? runs.selected : null;
+    receive({ type: 'trainer', sheet, game, profile, trainer });
+    receive({
+        type: 'collections',
+        sheet,
+        profile,
+        collections: profile === null ? [] : collections,
+    });
     runs.publish(game, sheet, `${cheats.length} mods`);
     sendMaps(game);
     sendValues();
@@ -414,19 +455,20 @@ function answer(command: Command): void {
             values = values.map((value, index) => defaults.get(index) ?? value);
             sendValues();
             break;
-        case 'collect':
-            ready.collections = [...ready.collections, { name: command.name, icon: 'swords' }];
-            sendTrainer();
-            break;
-        case 'apply':
-            note(`${ready.collections[command.collection]?.name} applied.`);
-            break;
-        case 'forget':
-            ready.collections = ready.collections.filter(
-                (_, index) => index !== command.collection,
+        case 'activate': {
+            const rest = (one: number | null) =>
+                collections.find(({ id }) => id === one)?.mods.map(([cheat]) => cheat) ?? [];
+            const off = new Set(rest(activated));
+            const mods = collections.find(({ id }) => id === command.collection)?.mods ?? [];
+            const on = new Map(command.on ? mods : []);
+            values = values.map(
+                (value, index) =>
+                    on.get(index) ?? (off.has(index) ? (defaults.get(index) ?? value) : value),
             );
-            sendTrainer();
+            activated = command.on ? command.collection : null;
+            sendValues();
             break;
+        }
     }
 }
 

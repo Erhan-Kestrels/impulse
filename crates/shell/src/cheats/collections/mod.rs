@@ -37,7 +37,7 @@ const ICONS: [(&str, Icon); 12] = [
     ("ghost", Icon::Ghost),
     ("crown", Icon::Crown),
 ];
-pub const DEFAULT_ICON: &str = ICONS[0].0;
+const DEFAULT_ICON: &str = ICONS[0].0;
 
 /// The collection the list is filtered by, of that trainer. The tab it was on is back after it.
 pub(super) struct Chosen {

@@ -78,12 +78,13 @@ function matcher(ready: Ready, query: string): (cheat: number) => boolean {
     return (cheat) => named(cheat) || (ready.cheats[cheat]?.actions ?? []).some(named);
 }
 
-/** The sections the cheat names match `query` in: their order, their grouping, their wording. */
-export function shownSections(ready: Ready, query: string): Shown[] {
-    const matches = matcher(ready, query);
+/** The sections with a row of `within` (all without it) that matches `query`: their order, grouping and wording. */
+export function shownSections(ready: Ready, query: string, within?: ReadonlySet<number>): Shown[] {
+    const named = matcher(ready, query);
+    const matches = (cheat: number) => (within?.has(cheat) ?? true) && named(cheat);
     return ready.sections
         .map((section) => {
-            const lines = query ? keep(section.lines, matches) : section.lines;
+            const lines = query || within ? keep(section.lines, matches) : section.lines;
             return { section, lines, cheats: lines.flatMap(cheatsOf) };
         })
         .filter((shown) => shown.lines.length > 0);

@@ -13,6 +13,7 @@ The newest entry must match the version in `Cargo.toml`. A `-pre` build reads th
 - A click on a collection now shows its mods instead of turning them on. Activate turns it on and turns off the one before it; with Save on it comes back at the next start.
 - Edit a collection's mods, values, name, color and icon, also with the game closed.
 - Right-click a mod to pin it or change its collections. Ctrl and Shift pick several mods at once.
+- On the phone, collections work the same: a tap shows a collection's mods, Activate turns it on. You make and delete them on the PC.
 - Menus, windows and the map flow out of what you press, and back into it.
 - The mark on tabs, switches and options glides to your pick.
 - Settings pages, trainers and tables, and games slide into one another.
@@ -25,6 +26,7 @@ The newest entry must match the version in `Cargo.toml`. A `-pre` build reads th
 - Where several pins on a map share one entry, Track goes to the pin you picked.
 - A library of 10,000 games opens on the phone. It was too large to send.
 - The minimap in the open overlay follows you.
+- The phone keeps your search and folded groups when you pin a mod or start the game.
 - The hotkeys window of a mod no longer goes empty as it closes, and its arrow points at the button.
 
 ### Performance

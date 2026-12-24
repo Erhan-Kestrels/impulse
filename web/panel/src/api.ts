@@ -1,10 +1,10 @@
 // Generated from crates/client/src/api.rs by its tests; `IMPULSE_BLESS=1 cargo test -p client api` rewrites it.
 
-export const VERSION = 14;
+export const VERSION = 15;
 
 export const MAP_LIMITS = {"bulk":3,"card":262144,"page":1048576,"reads":4,"scene":16777216,"tile":16777216} as const;
 
-export type View = { "type": "hello", version: number, } | { "type": "theme", vars: Array<[string, string]>, fonts: Array<FontFace>, } | { "type": "locale", tag: string, layers: Array<string>, script: PanelScript, } | { "type": "library", games: Array<Game>, } | { "type": "engines", game: number | null, sheet: number, tabs: Array<EngineTab>, chosen: number, } | { "type": "trainer", sheet: number, game: number | null, trainer: Sheet, } | { "type": "values", sheet: number, values: Array<number>, reported: Array<[number, number]>, can_reset: boolean, can_collect: boolean, waits: Array<boolean>, sent: Array<[number, number]>, refused: Array<[number, string]>, } | { "type": "run", state: RunState, game: number | null, sheet: number, run: number | null, since: number | null, why: string | null, conflict: Conflict | null, } | { "type": "maps", game: number | null, maps: Array<string>, chosen: number, } | { "type": "map_state", game: number, map: MapStatus, } | { "type": "map_list", list: MapList, } | { "type": "map_player", player: MapPlayer, } | { "type": "map_result", scene: number, request: number, ok: boolean,
+export type View = { "type": "hello", version: number, } | { "type": "theme", vars: Array<[string, string]>, fonts: Array<FontFace>, } | { "type": "locale", tag: string, layers: Array<string>, script: PanelScript, } | { "type": "library", games: Array<Game>, } | { "type": "engines", game: number | null, sheet: number, tabs: Array<EngineTab>, chosen: number, } | { "type": "trainer", sheet: number, game: number | null, profile: number | null, trainer: Sheet, } | { "type": "collections", sheet: number, profile: number | null, collections: Array<Collection>, } | { "type": "values", sheet: number, values: Array<number>, reported: Array<[number, number]>, can_reset: boolean, collection: number | null, waits: Array<boolean>, sent: Array<[number, number]>, refused: Array<[number, string]>, } | { "type": "run", state: RunState, game: number | null, sheet: number, run: number | null, since: number | null, why: string | null, conflict: Conflict | null, } | { "type": "maps", game: number | null, maps: Array<string>, chosen: number, } | { "type": "map_state", game: number, map: MapStatus, } | { "type": "map_list", list: MapList, } | { "type": "map_player", player: MapPlayer, } | { "type": "map_result", scene: number, request: number, ok: boolean,
 /**
  * Earliest progress revision that can include this Found change.
  */
@@ -44,7 +44,7 @@ live: boolean, };
 
 export type Conflict = { title: string, body: string, confirm: string, };
 
-export type Sheet = { "state": "none" } | { "state": "pending" } | { "state": "failed", why: string, } | { "state": "ready", sections: Array<Section>, cheats: Array<CheatRow>, collections: Array<Collection>, };
+export type Sheet = { "state": "none" } | { "state": "pending" } | { "state": "failed", why: string, } | { "state": "ready", sections: Array<Section>, cheats: Array<CheatRow>, };
 
 export type Section = { key: string, name: string, pinned: boolean, lines: Array<Line>, };
 
@@ -78,11 +78,19 @@ label: string | null, };
 
 export type Control = { "kind": "toggle" } | { "kind": "button" } | { "kind": "number", min: number | null, max: number | null, step: number, apply: boolean, add: boolean, once: boolean, } | { "kind": "slider", min: number, max: number, step: number, } | { "kind": "selection", options: Array<string>, presets: Array<number>, apply: boolean, add: boolean, } | { "kind": "readout", options: Array<string>, } | { "kind": "text", size: number | null, bytes: boolean, } | { "kind": "none" };
 
-export type Collection = { name: string, icon: string, };
+export type Collection = { id: number, name: string, icon: string,
+/**
+ * A place in the theme's hues.
+ */
+color: number,
+/**
+ * Its members by cheat, with the value turning it on sets; without one it is only shown.
+ */
+mods: Array<[number, number | null]>, };
 
 export type RunState = "idle" | "starting" | "live" | "stopping" | "failed";
 
-export type Command = { "type": "watch_map", game: number | null, } | { "type": "choose_map", game: number, map: number, name: string, } | { "type": "map_active", scene: number, on: boolean, } | { "type": "map_action", scene: number, request: number, pin: number, action: MapAction, } | { "type": "map", scene: number, command: MapCommand, } | { "type": "open", game: number, } | { "type": "favorite", game: number, } | { "type": "engine", sheet: number, engine: number, } | { "type": "start", sheet: number, acknowledged: boolean, } | { "type": "stop", run: number, } | { "type": "set", sheet: number, cheat: number, value: number, } | { "type": "press", sheet: number, cheat: number, } | { "type": "write", sheet: number, cheat: number, text: string, } | { "type": "pin", sheet: number, cheat: number, } | { "type": "reset", sheet: number, } | { "type": "collect", sheet: number, name: string, } | { "type": "apply", sheet: number, collection: number, } | { "type": "forget", sheet: number, collection: number, };
+export type Command = { "type": "watch_map", game: number | null, } | { "type": "choose_map", game: number, map: number, name: string, } | { "type": "map_active", scene: number, on: boolean, } | { "type": "map_action", scene: number, request: number, pin: number, action: MapAction, } | { "type": "map", scene: number, command: MapCommand, } | { "type": "open", game: number, } | { "type": "favorite", game: number, } | { "type": "engine", sheet: number, engine: number, } | { "type": "start", sheet: number, acknowledged: boolean, } | { "type": "stop", run: number, } | { "type": "set", sheet: number, cheat: number, value: number, } | { "type": "press", sheet: number, cheat: number, } | { "type": "write", sheet: number, cheat: number, text: string, } | { "type": "pin", sheet: number, cheat: number, } | { "type": "reset", sheet: number, } | { "type": "activate", sheet: number, collection: number, on: boolean, };
 
 export type MapStatus = { "status": "loading" } | { "status": "failed", why: string, } | { "status": "ready", base: number, scene: number, progress: number,
 /**
